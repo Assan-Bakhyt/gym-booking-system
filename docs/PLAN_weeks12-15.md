@@ -82,3 +82,5 @@ Moved to week 14: Workouts tab with exercises for the member's goal (placeholder
 | Ruslan | freeze membership / visits history queries for the dashboard / 50 test records |
 | Askhat | competitive analysis / FR-12..15 acceptance criteria / RU texts |
 | Nizhat | 10 new tests / phone test / defect log |
+
+Added later on 16.11: full Russian translation and Russian search (moved from week 13 into week 12), member can delete the account, written evidence for every member in `docs/`.

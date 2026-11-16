@@ -1,0 +1,246 @@
+"""
+Test report · Nizhat (Testing, Analytics & Integration)
+Run:  python manage.py test booking -v 2
+Each test name starts with the owner and the requirement ID.
+"""
+from datetime import date, timedelta
+
+from django.contrib.auth.models import User
+from django.db import IntegrityError, transaction
+from django.test import TestCase
+from django.utils import timezone
+
+from .models import Booking, ClassSession, GymVisit, Membership, MembershipPlan, Payment, Trainer
+from .services import (BookingError, activate_cash, active_membership, book_class, buy_membership, cancel_booking,
+                       check_in, mark_attendance, register_member)
+
+
+class GymTests(TestCase):
+    def setUp(self):
+        self.plan = MembershipPlan.objects.create(name="Monthly", price=15000, duration_days=30)
+        t = Trainer.objects.create(full_name="Aliya")
+        now = timezone.now()
+        self.yoga = ClassSession.objects.create(trainer=t, class_name="Yoga", start_time=now + timedelta(days=2), capacity=3)
+        self.soon = ClassSession.objects.create(trainer=t, class_name="Boxing", start_time=now + timedelta(hours=1), capacity=5)
+        self.past = ClassSession.objects.create(trainer=t, class_name="Old", start_time=now - timedelta(hours=1), capacity=5)
+        self.m = [self.member(i) for i in range(1, 6)]
+
+    def member(self, i, active=True):
+        u = register_member(f"Member {i}", f"m{i}@gym.kz", "gym12345")
+        Membership.objects.create(user=u, plan=self.plan, status="active" if active else "expired",
+                                  start_date=date.today() - timedelta(days=0 if active else 60),
+                                  end_date=date.today() + timedelta(days=30 if active else -30))
+        return u
+
+    def err(self, fn, *a):
+        with self.assertRaises(BookingError) as c:
+            fn(*a)
+        return c.exception.code
+
+    # ---------------- Radmir: hash (FR-01, FR-02)
+    def test_radmir_FR02_password_is_hashed_and_salted(self):
+        h1, h2 = self.m[0].password, self.m[1].password
+        self.assertTrue(h1.startswith("pbkdf2_sha256$"))
+        self.assertNotIn("gym12345", h1)
+        self.assertNotEqual(h1, h2)          # same password, different hash
+
+    def test_radmir_FR02_login_correct_and_wrong(self):
+        self.assertTrue(self.client.login(username="m1@gym.kz", password="gym12345"))
+        self.assertFalse(self.client.login(username="m1@gym.kz", password="wrong"))
+
+    def test_radmir_FR01_weak_password_and_email_taken(self):
+        self.assertEqual(self.err(register_member, "A", "a@gym.kz", "123"), "WEAK_PASSWORD")
+        self.assertEqual(self.err(register_member, "A", "M1@GYM.KZ", "gym12345"), "EMAIL_TAKEN")
+
+    # ---------------- Radmir: booking transaction (FR-04, FR-05)
+    def test_radmir_FR05_no_overbooking(self):
+        for u in self.m[:3]:
+            book_class(u, self.yoga.id)
+        self.assertEqual(self.err(book_class, self.m[3], self.yoga.id), "CLASS_FULL")
+        self.assertEqual(self.yoga.booked_count(), 3)
+
+    def test_radmir_FR04_expired_membership_cannot_book(self):
+        u = self.member(9, active=False)
+        self.assertEqual(self.err(book_class, u, self.yoga.id), "NO_ACTIVE_MEMBERSHIP")
+
+    def test_radmir_FR05_past_class_and_missing_class(self):
+        self.assertEqual(self.err(book_class, self.m[0], self.past.id), "SESSION_IN_PAST")
+        self.assertEqual(self.err(book_class, self.m[0], 999), "SESSION_NOT_FOUND")
+
+    # ---------------- Ruslan: double booking + cancel (FR-06, FR-07)
+    def test_ruslan_FR06_double_booking_rejected(self):
+        book_class(self.m[0], self.yoga.id)
+        self.assertEqual(self.err(book_class, self.m[0], self.yoga.id), "ALREADY_BOOKED")
+
+    def test_ruslan_FR06_database_constraint_also_blocks(self):
+        Booking.objects.create(user=self.m[0], session=self.yoga)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Booking.objects.create(user=self.m[0], session=self.yoga)
+
+    def test_ruslan_FR07_cancel_frees_place_and_rebook_allowed(self):
+        b = book_class(self.m[0], self.yoga.id)
+        cancel_booking(self.m[0], b.id)
+        self.assertEqual(self.yoga.booked_count(), 0)
+        book_class(self.m[0], self.yoga.id)                   # allowed again after cancel
+        self.assertEqual(self.yoga.booked_count(), 1)
+
+    def test_ruslan_FR07_cancel_rules(self):
+        b = book_class(self.m[0], self.yoga.id)
+        self.assertEqual(self.err(cancel_booking, self.m[1], b.id), "NOT_YOUR_BOOKING")
+        cancel_booking(self.m[0], b.id)
+        self.assertEqual(self.err(cancel_booking, self.m[0], b.id), "CANNOT_CANCEL")
+        late = book_class(self.m[0], self.soon.id)
+        self.assertEqual(self.err(cancel_booking, self.m[0], late.id), "CANCEL_TOO_LATE")
+
+    # ---------------- Bakhyt: plans table + admin access (FR-09, FR-11)
+    def test_bakhyt_FR09_price_change_is_one_update(self):
+        n = MembershipPlan.objects.filter(name="Monthly").update(price=16000)
+        self.assertEqual(n, 1)
+        self.assertEqual(Membership.objects.filter(plan__price=16000).count(), 5)
+
+    def test_bakhyt_FR11_member_cannot_open_admin(self):
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.assertEqual(self.client.get("/admin/").status_code, 302)       # redirected to admin login
+        self.assertEqual(self.client.get("/report/").status_code, 302)
+        User.objects.create_superuser("admin", "a@a.kz", "admin12345")
+        self.client.login(username="admin", password="admin12345")
+        self.assertEqual(self.client.get("/report/").status_code, 200)
+
+    # ---------------- Radmir + Nizhat: pages work end to end
+    def test_nizhat_FR03_full_process_in_browser(self):
+        r = self.client.post("/register/", {"full_name": "Dana K", "email": "dana@gym.kz", "password": "secret123"}, follow=True)
+        self.assertContains(r, "Account created")
+        self.client.logout()
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.assertContains(self.client.get("/"), "Yoga")
+        r = self.client.post(f"/book/{self.yoga.id}/", follow=True)
+        self.assertContains(r, "Booked!")
+        b = Booking.objects.get(user=self.m[0])
+        r = self.client.post(f"/cancel/{b.id}/", follow=True)
+        self.assertContains(r, "Booking cancelled")
+
+    # ================= Week 12 =================
+    def new_user(self, email="new@gym.kz", role="member"):
+        u = register_member("New User", email, "gym12345", gender="m", height_cm=180, weight_kg=75.5, goal="muscle")
+        u.profile.role = role
+        u.profile.save()
+        return u
+
+    # ---------------- Ruslan: buy membership + payment (FR-12)
+    def test_ruslan_FR12_card_payment_creates_membership_and_payment(self):
+        u = self.new_user()
+        m = buy_membership(u, self.plan.id, "card")
+        self.assertEqual(m.status, "active")
+        self.assertEqual(Payment.objects.get(membership=m).status, "paid")
+        self.assertEqual(self.err(buy_membership, u, self.plan.id, "kaspi"), "ALREADY_ACTIVE")
+        self.assertEqual(Membership.objects.filter(user=u).count(), 1)
+
+    def test_ruslan_FR12_cash_waits_until_front_desk_activates(self):
+        u, desk = self.new_user(), self.new_user("desk@gym.kz", "reception")
+        m = buy_membership(u, self.plan.id, "cash")
+        self.assertEqual(m.status, "pending")
+        self.assertIsNone(active_membership(u))
+        self.assertEqual(self.err(book_class, u, self.yoga.id), "NO_ACTIVE_MEMBERSHIP")
+        activate_cash(desk, m.id)
+        self.assertEqual(Payment.objects.get(membership=m).status, "paid")
+        book_class(u, self.yoga.id)                                    # now allowed
+        self.assertEqual(self.err(activate_cash, desk, m.id), "NOT_PENDING")
+
+    def test_ruslan_FR12_bad_method_and_bad_plan(self):
+        u = self.new_user()
+        self.assertEqual(self.err(buy_membership, u, self.plan.id, "bitcoin"), "BAD_METHOD")
+        self.assertEqual(self.err(buy_membership, u, 999, "card"), "PLAN_NOT_FOUND")
+
+    # ---------------- Ruslan: gym entry by barcode (FR-13)
+    def test_ruslan_FR13_one_visit_per_day(self):
+        desk = self.new_user("desk@gym.kz", "reception")
+        code = self.m[0].profile.code
+        _, counted = check_in(desk, code)
+        self.assertTrue(counted)
+        _, counted = check_in(desk, code)                              # came back the same day
+        self.assertFalse(counted)
+        self.assertEqual(GymVisit.objects.filter(user=self.m[0]).count(), 1)
+
+    def test_ruslan_FR13_visits_limit(self):
+        desk = self.new_user("desk@gym.kz", "reception")
+        two = MembershipPlan.objects.create(name="2 visits", price=3000, duration_days=30, visits_limit=2)
+        u = self.new_user()
+        m = buy_membership(u, two.id, "card")
+        for d in (2, 1):
+            GymVisit.objects.create(user=u, membership=m, day=date.today() - timedelta(days=d))
+        self.assertEqual(m.visits_left(), 0)
+        self.assertEqual(self.err(check_in, desk, u.profile.code), "NO_VISITS_LEFT")
+        self.assertEqual(self.err(book_class, u, self.yoga.id), "NO_VISITS_LEFT")
+
+    def test_ruslan_FR13_no_membership_and_unknown_code(self):
+        desk = self.new_user("desk@gym.kz", "reception")
+        u = self.new_user()
+        self.assertEqual(self.err(check_in, desk, u.profile.code), "NO_ACTIVE_MEMBERSHIP")
+        self.assertEqual(self.err(check_in, desk, "99999999"), "MEMBER_NOT_FOUND")
+        self.assertEqual(self.err(check_in, desk, "abc"), "MEMBER_NOT_FOUND")
+
+    # ---------------- Bakhyt: roles (FR-14)
+    def test_bakhyt_FR14_pages_by_role(self):
+        self.new_user("desk@gym.kz", "reception")
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.assertEqual(self.client.get("/pass/").status_code, 200)
+        self.assertEqual(self.client.get("/desk/").status_code, 403)
+        self.assertEqual(self.client.get("/trainer/").status_code, 403)
+        self.client.login(username="desk@gym.kz", password="gym12345")
+        self.assertEqual(self.client.get("/desk/").status_code, 200)
+        self.assertEqual(self.client.get("/pass/").status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get("/desk/").status_code, 302)
+
+    def test_bakhyt_FR14_trainer_marks_only_own_class(self):
+        t1, t2 = self.new_user("t1@gym.kz", "trainer"), self.new_user("t2@gym.kz", "trainer")
+        Trainer.objects.filter(full_name="Aliya").update(user=t1)
+        b = book_class(self.m[0], self.yoga.id)
+        self.assertEqual(self.err(mark_attendance, t2, b.id, "no-show"), "NOT_YOUR_CLASS")
+        self.assertEqual(mark_attendance(t1, b.id, "no-show").status, "no-show")
+
+    # ---------------- Radmir: pages, register -> pay -> pass with barcode (FR-15)
+    def test_radmir_FR15_register_pay_and_see_barcode(self):
+        r = self.client.post("/register/", {"full_name": "Dana K", "email": "dana@gym.kz", "password": "secret123",
+                                            "gender": "f", "height_cm": "165", "weight_kg": "58", "goal": "fit",
+                                            "plan": self.plan.id})
+        self.assertRedirects(r, f"/checkout/{self.plan.id}/")
+        r = self.client.post(f"/checkout/{self.plan.id}/", {"method": "kaspi"}, follow=True)
+        self.assertContains(r, "Payment accepted")
+        dana = User.objects.get(username="dana@gym.kz")
+        self.assertContains(r, dana.profile.code)
+        self.assertContains(r, "<svg")
+        self.assertEqual(dana.profile.height_cm, 165)
+
+    def test_radmir_FR15_all_pages_open(self):
+        for url in ("/", "/login/", "/register/", "/plans/", "/trainers/", "/?q=yoga"):
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        for url in ("/", "/pass/", "/profile/", "/my/", "/plans/", "/workouts/", "/trainers/", f"/checkout/{self.plan.id}/"):
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_radmir_FR15_front_desk_flow_in_browser(self):
+        self.new_user("desk@gym.kz", "reception")
+        u = self.new_user()
+        m = buy_membership(u, self.plan.id, "cash")
+        self.client.login(username="desk@gym.kz", password="gym12345")
+        self.assertContains(self.client.get(f"/desk/?code={u.profile.code}"), "Cash accepted, activate")
+        r = self.client.post(f"/desk/activate/{m.id}/", {"code": u.profile.code}, follow=True)
+        self.assertContains(r, "Cash accepted.")
+        r = self.client.post("/desk/checkin/", {"code": u.profile.code}, follow=True)
+        self.assertContains(r, "Visit counted for today")
+        r = self.client.post("/desk/checkin/", {"code": u.profile.code}, follow=True)
+        self.assertContains(r, "Already counted today")
+
+    # ---------------- Askhat: two languages (FR-16)
+    def test_askhat_FR16_russian_switch(self):
+        self.assertContains(self.client.get("/"), "Join the gym")
+        self.client.get("/lang/ru/")
+        r = self.client.get("/")
+        self.assertContains(r, "Вступить в клуб")
+        self.assertNotContains(r, "Join the gym")
+        self.assertContains(self.client.get("/login/"), "Пароль")
+        r = self.client.post("/login/", {"email": "m1@gym.kz", "password": "wrong"})
+        self.assertContains(r, "Неверный email или пароль")
+        self.client.get("/lang/en/")
+        self.assertContains(self.client.get("/"), "Join the gym")

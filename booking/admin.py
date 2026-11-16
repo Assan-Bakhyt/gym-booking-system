@@ -1,0 +1,87 @@
+"""Admin panel (/admin): CRUD for every table, search, filters · Bakhyt (roles) + Ruslan (data)"""
+from django import forms
+from django.contrib import admin
+
+from .models import Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
+
+
+@admin.register(MembershipPlan)
+class PlanAdmin(admin.ModelAdmin):
+    list_display = ("name", "price", "duration_days", "visits_limit", "is_active")
+    list_editable = ("price", "is_active")
+
+
+@admin.register(Membership)
+class MembershipAdmin(admin.ModelAdmin):
+    list_display = ("user", "plan", "start_date", "end_date", "status")
+    list_filter = ("status", "plan")
+    search_fields = ("user__username", "user__first_name", "user__last_name")
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = ("membership", "amount", "method", "status", "paid_at")
+
+
+@admin.register(Trainer)
+class TrainerAdmin(admin.ModelAdmin):
+    list_display = ("full_name", "specialization", "phone", "user")
+    search_fields = ("full_name", "specialization")
+
+
+@admin.register(ClassSession)
+class SessionAdmin(admin.ModelAdmin):
+    list_display = ("class_name", "trainer", "room", "start_time", "capacity", "free_places")
+    list_filter = ("class_name", "trainer")
+    search_fields = ("class_name", "trainer__full_name", "room")
+
+
+class BookingForm(forms.ModelForm):
+    """Ruslan: friendly message instead of a database error for a double booking."""
+    class Meta:
+        model = Booking
+        fields = "__all__"
+
+    def clean(self):
+        data = super().clean()
+        status = data.get("status", self.instance.status)
+        user = data.get("user", self.instance.user_id and self.instance.user)
+        session = data.get("session", self.instance.session_id and self.instance.session)
+        if status != "cancelled" and user and session:
+            other = Booking.objects.filter(user=user, session=session).exclude(status="cancelled")
+            if self.instance.pk:
+                other = other.exclude(pk=self.instance.pk)
+            if other.exists():
+                raise forms.ValidationError(
+                    "This member already has an active booking for this class "
+                    f"(booking #{other.first().pk}). Only one active booking per class is allowed.")
+        return data
+
+
+@admin.register(Booking)
+class BookingAdmin(admin.ModelAdmin):
+    form = BookingForm
+
+    def get_changelist_form(self, request, **kwargs):
+        kwargs.setdefault("form", BookingForm)
+        return super().get_changelist_form(request, **kwargs)
+
+    list_display = ("id", "user", "session", "status", "booked_at", "cancelled_at")
+    list_filter = ("status", "session__class_name")
+    search_fields = ("user__username", "session__class_name")
+    list_editable = ("status",)       # trainer/admin marks attended / no-show
+
+
+@admin.register(MemberProfile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "role", "phone", "gender", "height_cm", "weight_kg", "goal")
+    list_filter = ("role", "gender", "goal")
+    list_editable = ("role",)             # Bakhyt: admin gives a role (member / trainer / reception)
+    search_fields = ("user__username", "phone")
+
+
+@admin.register(GymVisit)
+class VisitAdmin(admin.ModelAdmin):
+    list_display = ("user", "day", "checked_at", "checked_by", "membership")
+    list_filter = ("day",)
+    search_fields = ("user__username",)

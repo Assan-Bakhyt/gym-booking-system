@@ -1,0 +1,26 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("", views.schedule, name="schedule"),
+    path("register/", views.register_view, name="register"),
+    path("login/", views.login_view, name="login"),
+    path("logout/", views.logout_view, name="logout"),
+    path("book/<int:session_id>/", views.book_view, name="book"),
+    path("cancel/<int:booking_id>/", views.cancel_view, name="cancel"),
+    path("my/", views.my_bookings, name="my_bookings"),
+    path("plans/", views.plans_view, name="plans"),
+    path("checkout/<int:plan_id>/", views.checkout_view, name="checkout"),
+    path("pass/", views.pass_view, name="pass"),
+    path("profile/", views.profile_view, name="profile"),
+    path("trainers/", views.trainers_view, name="trainers"),
+    path("workouts/", views.workouts_view, name="workouts"),
+    path("trainer/", views.trainer_view, name="trainer"),
+    path("trainer/mark/<int:booking_id>/", views.mark_view, name="mark"),
+    path("desk/", views.desk_view, name="desk"),
+    path("desk/checkin/", views.desk_checkin, name="desk_checkin"),
+    path("desk/activate/<int:membership_id>/", views.desk_activate, name="desk_activate"),
+    path("report/", views.report_view, name="report"),
+    path("lang/<str:code>/", views.set_lang, name="set_lang"),
+]

@@ -1,0 +1,155 @@
+"""
+Gym Booking System · Team 10 · models = tables
+Members use Django's built-in User table (password is hashed automatically, PBKDF2-SHA256).
+
+Owners:
+  Ruslan  (Data & Database)   all tables, keys, constraints
+  Bakhyt  (Architecture)      MembershipPlan table + plan FK (no repeated plan data)
+"""
+from django.conf import settings
+from django.db import models
+from django.core.exceptions import ValidationError
+from django.db.models import Q
+
+
+class MemberProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    phone = models.CharField(max_length=20, blank=True)
+    birth_date = models.DateField(null=True, blank=True)
+    # Week 12 · Bakhyt: one role per account decides which pages open
+    ROLE = [("member", "member"), ("trainer", "trainer"), ("reception", "reception"), ("admin", "admin")]
+    role = models.CharField(max_length=20, choices=ROLE, default="member")
+    # Week 12 · Radmir: body data from the registration form (used later for workout advice)
+    GENDER = [("m", "Male"), ("f", "Female")]
+    GOAL = [("lose", "Lose weight"), ("muscle", "Build muscle"), ("fit", "Stay fit"), ("strength", "Get stronger")]
+    gender = models.CharField(max_length=1, choices=GENDER, blank=True)
+    height_cm = models.PositiveIntegerField(null=True, blank=True)
+    weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    goal = models.CharField(max_length=20, choices=GOAL, blank=True)
+
+    @property
+    def code(self):
+        """8 digit member code printed as a barcode. Built from the user id, so it is always unique."""
+        return str(10000000 + self.user_id)
+
+    def __str__(self):
+        return self.user.get_full_name() or self.user.username
+
+
+class MembershipPlan(models.Model):          # Bakhyt: new table
+    name = models.CharField(max_length=50, unique=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    duration_days = models.PositiveIntegerField()
+    visits_limit = models.PositiveIntegerField(null=True, blank=True, help_text="empty = unlimited")
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.name} ({self.price:.0f} KZT)"
+
+
+class Membership(models.Model):
+    # "pending" = chosen with cash payment, waits for the front desk to take the money
+    STATUS = [("active", "active"), ("pending", "pending"), ("expired", "expired"), ("frozen", "frozen")]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="memberships")
+    plan = models.ForeignKey(MembershipPlan, on_delete=models.PROTECT)       # Bakhyt: plan FK
+    start_date = models.DateField()
+    end_date = models.DateField()
+    status = models.CharField(max_length=20, choices=STATUS, default="active")
+
+    def visits_used(self):
+        return self.visits.count()
+
+    def visits_left(self):
+        """None = unlimited plan."""
+        if self.plan.visits_limit is None:
+            return None
+        return max(self.plan.visits_limit - self.visits_used(), 0)
+
+    def __str__(self):
+        return f"{self.user} · {self.plan.name} · {self.start_date} to {self.end_date}"
+
+
+class Payment(models.Model):
+    membership = models.ForeignKey(Membership, on_delete=models.PROTECT, related_name="payments")
+    amount = models.DecimalField(max_digits=10, decimal_places=2)   # price at the moment of purchase
+    method = models.CharField(max_length=20, default="card")
+    status = models.CharField(max_length=20, default="paid")
+    paid_at = models.DateTimeField(auto_now_add=True)
+
+
+class Trainer(models.Model):
+    full_name = models.CharField(max_length=100)
+    phone = models.CharField(max_length=20, blank=True)
+    specialization = models.CharField(max_length=50, blank=True)
+    hire_date = models.DateField(null=True, blank=True)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="trainer")     # Bakhyt: trainer account, sees only own classes
+
+    def __str__(self):
+        return self.full_name
+
+
+class ClassSession(models.Model):
+    trainer = models.ForeignKey(Trainer, on_delete=models.PROTECT, related_name="sessions")
+    class_name = models.CharField(max_length=50)
+    room = models.CharField(max_length=20, blank=True)
+    start_time = models.DateTimeField()
+    duration_min = models.PositiveIntegerField(default=60)
+    capacity = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["start_time"]
+        constraints = [models.CheckConstraint(condition=Q(capacity__gt=0), name="capacity_positive")]
+
+    def booked_count(self):
+        return self.bookings.filter(status="booked").count()
+
+    def free_places(self):
+        return self.capacity - self.booked_count()
+
+    def __str__(self):
+        return f"{self.class_name} · {self.start_time:%d.%m %H:%M}"
+
+
+class Booking(models.Model):
+    STATUS = [("booked", "booked"), ("cancelled", "cancelled"), ("attended", "attended"), ("no-show", "no-show")]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="bookings")
+    session = models.ForeignKey(ClassSession, on_delete=models.PROTECT, related_name="bookings")
+    booked_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=STATUS, default="booked")
+    cancelled_at = models.DateTimeField(null=True, blank=True)       # Ruslan
+
+    class Meta:
+        constraints = [
+            # Ruslan: only ONE active booking per member per class.
+            # Plain UNIQUE(user, session) would block booking again after a cancel.
+            models.UniqueConstraint(fields=["user", "session"], condition=~Q(status="cancelled"),
+                                    name="uq_one_active_booking"),
+        ]
+
+    def clean(self):
+        # Ruslan: same rule as uq_one_active_booking, but as a friendly message in forms/admin
+        if self.status != "cancelled" and Booking.objects.filter(
+                user_id=self.user_id, session_id=self.session_id).exclude(status="cancelled").exclude(pk=self.pk).exists():
+            raise ValidationError("This member already has an active booking for this class.")
+
+    def __str__(self):
+        return f"#{self.pk} {self.user} -> {self.session} ({self.status})"
+
+
+class GymVisit(models.Model):
+    """Ruslan: entry to the gym, scanned at the front desk. ONE counted visit per member per day:
+    the member can leave and come back the same day, it is still one visit."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="visits")
+    membership = models.ForeignKey(Membership, on_delete=models.PROTECT, related_name="visits")
+    day = models.DateField()
+    checked_at = models.DateTimeField(auto_now_add=True)
+    checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+
+    class Meta:
+        ordering = ["-day"]
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="uq_one_visit_per_day")]
+
+    def __str__(self):
+        return f"{self.user} · {self.day}"

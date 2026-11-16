@@ -6,6 +6,7 @@ Business rules of the system (one place for all rules).
   cancel_booking()    Ruslan  · only own booking, only 'booked', not later than 2 hours before
   buy_membership()    Ruslan  · membership + payment in one transaction (Kaspi / card = paid, cash = pending)
   activate_cash()     Ruslan  · front desk takes cash, pending membership becomes active
+  delete_account()    Ruslan  · user deletes the account: closed, future bookings cancelled, history stays
   check_in()          Ruslan  · front desk scans the barcode: one counted visit per day
   get_role()          Bakhyt  · member / trainer / reception / admin
   mark_attendance()   Bakhyt  · trainer marks attended / no-show only in own classes
@@ -209,3 +210,16 @@ def mark_attendance(user, booking_id, status):
     b.status = status
     b.save()
     return b
+
+
+# ---------------------------------------------------------------- Ruslan: user deletes the account
+@transaction.atomic
+def delete_account(user):
+    """We do not erase the rows (payments and visits are needed for reports).
+    The account is closed (cannot log in), future bookings are cancelled and the places become free."""
+    n = Booking.objects.filter(user=user, status="booked", session__start_time__gt=timezone.now()).update(
+        status="cancelled", cancelled_at=timezone.now())
+    Membership.objects.filter(user=user, status="pending").update(status="expired")
+    user.is_active = False
+    user.save(update_fields=["is_active"])
+    return n

@@ -14,6 +14,7 @@ urlpatterns = [
     path("checkout/<int:plan_id>/", views.checkout_view, name="checkout"),
     path("pass/", views.pass_view, name="pass"),
     path("profile/", views.profile_view, name="profile"),
+    path("profile/delete/", views.delete_account_view, name="delete_account"),
     path("trainers/", views.trainers_view, name="trainers"),
     path("workouts/", views.workouts_view, name="workouts"),
     path("trainer/", views.trainer_view, name="trainer"),

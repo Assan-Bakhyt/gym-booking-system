@@ -11,9 +11,10 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from .i18n import RU
 from .models import Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
 from .services import (BookingError, activate_cash, active_membership, book_class, buy_membership, cancel_booking,
-                       check_in, find_member, get_role, mark_attendance, register_member)
+                       check_in, delete_account, find_member, get_role, mark_attendance, register_member)
 
 HOME = {"member": "pass", "trainer": "trainer", "reception": "desk", "admin": "report"}
 
@@ -55,9 +56,16 @@ def schedule(request):
                 .annotate(taken=Count("bookings", filter=Q(bookings__status="booked"))))
     found_trainers = found_plans = []
     if q:           # search over 3 entity types: classes, trainers, plans
-        sessions = sessions.filter(Q(class_name__icontains=q) | Q(trainer__full_name__icontains=q) | Q(room__icontains=q))
-        found_trainers = Trainer.objects.filter(Q(full_name__icontains=q) | Q(specialization__icontains=q))
-        found_plans = MembershipPlan.objects.filter(is_active=True, name__icontains=q)
+        # a Russian word also finds English data: "йога" -> "Yoga" (dictionary from booking/i18n.py)
+        words = [q] + [en for en, ru in RU.items() if q.lower() in ru.lower() and len(en) < 40]
+        in_class, in_trainer, in_plan = Q(), Q(), Q()
+        for w in words:
+            in_class |= Q(class_name__icontains=w) | Q(trainer__full_name__icontains=w) | Q(room__icontains=w)
+            in_trainer |= Q(full_name__icontains=w) | Q(specialization__icontains=w)
+            in_plan |= Q(name__icontains=w)
+        sessions = sessions.filter(in_class)
+        found_trainers = Trainer.objects.filter(in_trainer)
+        found_plans = MembershipPlan.objects.filter(in_plan, is_active=True)
     for s in sessions:
         s.pct = min(100, round(100 * s.taken / s.capacity))
         s.full = s.taken >= s.capacity
@@ -209,6 +217,16 @@ def profile_view(request):
         "left": membership.visits_left() if membership else None,
         "pending": Membership.objects.filter(user=request.user, status="pending").select_related("plan").first(),
         "history": Membership.objects.filter(user=request.user).select_related("plan").order_by("-start_date")[:5]})
+
+
+@role_required("member")
+def delete_account_view(request):
+    """Ruslan: the member deletes the account from the profile page."""
+    if request.method == "POST":
+        delete_account(request.user)
+        logout(request)
+        messages.success(request, "Your account is closed. Future bookings were cancelled.")
+    return redirect("schedule")
 
 
 def trainers_view(request):

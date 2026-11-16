@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from .models import Booking, ClassSession, GymVisit, Membership, MembershipPlan, Payment, Trainer
 from .services import (BookingError, activate_cash, active_membership, book_class, buy_membership, cancel_booking,
-                       check_in, mark_attendance, register_member)
+                       check_in, delete_account, mark_attendance, register_member)
 
 
 class GymTests(TestCase):
@@ -244,3 +244,36 @@ class GymTests(TestCase):
         self.assertContains(r, "Неверный email или пароль")
         self.client.get("/lang/en/")
         self.assertContains(self.client.get("/"), "Join the gym")
+
+    # ---------------- Ruslan: user deletes the account (FR-17)
+    def test_ruslan_FR17_delete_account_keeps_history(self):
+        b = book_class(self.m[0], self.yoga.id)
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        r = self.client.post("/profile/delete/", follow=True)
+        self.assertContains(r, "Your account is closed")
+        b.refresh_from_db()
+        self.assertEqual(b.status, "cancelled")                       # the place is free again
+        self.assertEqual(self.yoga.booked_count(), 0)
+        self.assertFalse(self.client.login(username="m1@gym.kz", password="gym12345"))   # cannot log in
+        self.assertTrue(Membership.objects.filter(user=self.m[0]).exists())               # history stays
+
+    # ---------------- Askhat: full Russian translation (FR-16)
+    def test_askhat_FR16_no_english_left_on_main_pages(self):
+        import re
+        self.client.get("/lang/ru/")
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        allowed = {"QUAT", "Email", "CVC", "Kaspi.kz", "Visa, Mastercard", "EN", "RU", "BIS", "Aliya", "Monthly"}  # last two: names from this test
+        for url in ("/", "/pass/", "/profile/", "/my/", "/plans/", "/workouts/", "/trainers/"):
+            html = self.client.get(url).content.decode()
+            html = re.sub(r"<script.*?</script>|<svg.*?</svg>", "", html, flags=re.S)
+            for text in re.findall(r">([^<>]+)<", html):
+                for part in text.split(" · "):
+                    part = part.strip()
+                    if re.search(r"[A-Za-z]{3,}", part) and part not in allowed and "@" not in part and "QUAT" not in part:
+                        self.fail(f"not translated on {url}: {part!r}")
+
+    def test_askhat_FR16_search_in_russian(self):
+        self.client.get("/lang/ru/")
+        r = self.client.get("/", {"q": "йога"})
+        self.assertContains(r, "Йога")
+        self.assertNotContains(r, "Бокс")

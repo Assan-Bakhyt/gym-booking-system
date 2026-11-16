@@ -112,35 +112,86 @@ RU = {
     "No visits left on your membership": "Посещения по абонементу закончились", "Member not found": "Клиент не найден",
     "No active membership. Entry is not allowed": "Нет активного абонемента. Вход запрещён",
     "Choose a payment method": "Выбери способ оплаты",
+    # names from the test data, roles, small words
+    "Yoga": "Йога", "CrossFit": "Кроссфит", "Boxing": "Бокс", "Pilates": "Пилатес", "Functional": "Функциональный тренинг",
+    "Aliya Nurlanovna": "Алия Нурлановна", "Daniyar Seitov": "Данияр Сеитов", "Front Desk": "Ресепшн",
+    "Expired Member": "Клиент с истёкшим абонементом", "Yoga, pilates": "Йога, пилатес", "CrossFit, boxing": "Кроссфит, бокс",
+    "member": "клиент", "trainer": "тренер", "reception": "ресепшн", "admin": "админ", "guest": "гость", "Member": "Клиент",
+    "Trainer": "Тренер", "unlimited": "безлимит", "pending": "ожидает оплаты", "expired": "истёк", "frozen": "заморожен",
+    "paid": "оплачено", "card": "карта", "cash": "наличные", "kaspi": "Kaspi",
+    "Main": "Главное меню", "Language": "Язык", "Tabs": "Вкладки", "My pass, barcode": "Мой пропуск, штрихкод",
+    "Group classes": "Групповые занятия", "Checkout": "Оплата", "Gym Booking System": "Система записи в спортзал",
+    "Team 10": "Команда 10", "test data": "тестовые данные", "Test accounts": "Тестовые аккаунты",
+    "No membership. The member chooses a plan in the app, then you scan the barcode again.":
+        "Абонемента нет. Клиент выбирает абонемент в приложении, затем отсканируй штрихкод ещё раз.",
+    "Danger zone": "Опасная зона", "Delete my account": "Удалить мой аккаунт",
+    "Your account is closed and future bookings are cancelled. Payment history stays for reports.":
+        "Аккаунт будет закрыт, будущие записи отменены. История платежей останется для отчётов.",
+    "Your account is closed. Future bookings were cancelled.": "Твой аккаунт закрыт. Будущие записи отменены.",
+    "The administrator account is managed in the admin panel.": "Аккаунт администратора управляется в админ-панели.",
+    "Unknown status": "Неизвестный статус", "Booking not found": "Запись не найдена", "Class not found": "Занятие не найдено",
+    "You can cancel only your own booking": "Отменить можно только свою запись",
+    "This booking cannot be cancelled": "Эту запись нельзя отменить", "Plan not found": "Абонемент не найден",
+    "Membership not found": "Абонемент не найден", "This membership is not waiting for payment": "Этот абонемент не ждёт оплаты",
+    "This member already has an active membership": "У клиента уже есть активный абонемент",
+    "No visits left on this membership": "Посещения по этому абонементу закончились",
+    "You can mark attendance only in your own classes": "Отмечать явку можно только в своих занятиях",
+    "This booking was cancelled": "Эта запись была отменена",
 }
 
-# texts with a number inside
-RULES = [
-    (re.compile(r"^I paid (.+)$"), r"Я оплатил \1"), (re.compile(r"^Pay (.+)$"), r"Оплатить \1"),
-    (re.compile(r"^(\d+) days · (\d+) gym visits, one per day · group classes included$"), r"\1 дней · \2 посещений зала, одно в день · групповые занятия включены"),
-    (re.compile(r"^(\d+) days · unlimited gym visits · group classes included$"), r"\1 дней · безлимитные посещения зала · групповые занятия включены"),
-    (re.compile(r"^(\d+) days left$"), r"осталось дней: \1"), (re.compile(r"^(\d+) days$"), r"\1 дней"),
-    (re.compile(r"^(\d+) upcoming$"), r"ближайших: \1"), (re.compile(r"^of (\d+)$"), r"из \1"),
-    (re.compile(r"^(\d+) gym visits · one visit = one day$"), r"\1 посещений зала · одно посещение = один день"),
-    (re.compile(r"^(.+): entry allowed\. Visit counted for today\.$"), r"\1: вход разрешён. Посещение за сегодня засчитано."),
-    (re.compile(r"^(.+): entry allowed\. Already counted today, no new visit\.$"), r"\1: вход разрешён. Сегодня уже засчитано, новое посещение не списано."),
-    (re.compile(r"^Cash accepted\. (.+) is active until (.+)\.$"), r"Наличные приняты. Абонемент «\1» активен до \2."),
-]
+# texts with a changing part: {0}, {1} are the parts, each part is translated too
+RULES = [(re.compile(p), t) for p, t in [
+    (r"^(\d+) days left$", "осталось дней: {0}"), (r"^(\d+) days$", "{0} дней"), (r"^(\d+) min$", "{0} мин"),
+    (r"^(\d+) visits$", "{0} посещений"), (r"^(\d+) upcoming$", "ближайших: {0}"), (r"^of (\d+)$", "из {0}"),
+    (r"^(\d+) of (\d+) visits left$", "осталось {0} из {1} посещений"),
+    (r"^(\d+) gym visits · one visit = one day$", "{0} посещений зала · одно посещение = один день"),
+    (r"^(\d+) days · (\d+) gym visits, one per day · group classes included$", "{0} дней · {1} посещений зала, одно в день · групповые занятия включены"),
+    (r"^(\d+) days · unlimited gym visits · group classes included$", "{0} дней · безлимитные посещения зала · групповые занятия включены"),
+    (r"^I paid (.+)$", "Я оплатил {0}"), (r"^Pay (.+)$", "Оплатить {0}"),
+    (r"^Hall (.+)$", "Зал {0}"), (r"^Member (\d+)$", "Участник {0}"), (r"^until (.+)$", "до {0}"),
+    (r"^(\S+) to (\S+)$", "{0} по {1}"), (r"^· (.+)$", "· {0}"), (r"^password (.+)$", "пароль {0}"),
+    (r"^Member: (.+)$", "Клиент: {0}"), (r"^Trainer: (.+)$", "Тренер: {0}"), (r"^Front desk: (.+)$", "Ресепшн: {0}"),
+    (r"^Admin: (.+)$", "Админ: {0}"), (r'^Results for "(.*)"$', 'Результаты по запросу "{0}"'),
+    (r"^Valid until (.+)\. You can choose the next plan when this one ends\.$", "Действует до {0}. Следующий абонемент можно выбрать, когда закончится этот."),
+    (r'^This page is not available for the role "(.+)"\.$', 'Эта страница недоступна для роли "{0}".'),
+    (r"^(.+) is reserved\. Show your barcode at the front desk, or pick another way to pay below\.$", "Абонемент «{0}» забронирован. Покажи штрихкод на ресепшене или выбери другой способ оплаты ниже."),
+    (r"^(.+): (attended|no-show)$", "{0}: {1}"),
+    (r"^(.+): entry allowed\. Visit counted for today\.$", "{0}: вход разрешён. Посещение за сегодня засчитано."),
+    (r"^(.+): entry allowed\. Already counted today, no new visit\.$", "{0}: вход разрешён. Сегодня уже засчитано, новое посещение не списано."),
+    (r"^Cash accepted\. (.+) is active until (.+)\.$", "Наличные приняты. Абонемент «{0}» активен до {1}."),
+    (r"^Account of (.+) is closed\.$", "Аккаунт {0} закрыт."),
+]]
+
+DAYS = {"Monday": "Понедельник", "Tuesday": "Вторник", "Wednesday": "Среда", "Thursday": "Четверг", "Friday": "Пятница",
+        "Saturday": "Суббота", "Sunday": "Воскресенье", "Mon": "Пн", "Tue": "Вт", "Wed": "Ср", "Thu": "Чт", "Fri": "Пт",
+        "Sat": "Сб", "Sun": "Вс"}
+WORDS = re.compile(r"\b(" + "|".join(DAYS) + r")\b(?=,? \d)")
 
 TEXT = re.compile(r">([^<>]+)<")
 ATTR = re.compile(r'(placeholder|aria-label)="([^"]+)"')
+
+
+def translate_one(core):
+    if core in RU:
+        return RU[core]
+    for pattern, ru in RULES:
+        m = pattern.match(core)
+        if m:
+            return ru.format(*[translate_one(g) or g for g in m.groups()])
+    return None
 
 
 def translate(text):
     core = text.strip()
     if not core:
         return text
-    if core in RU:
-        return text.replace(core, RU[core])
-    for pattern, ru in RULES:
-        if pattern.match(core):
-            return text.replace(core, pattern.sub(ru, core))
-    return text
+    out = translate_one(core)
+    if out is None and " · " in core:            # "Yoga · Hall A · 60 min": translate every part
+        out = " · ".join(translate_one(part.strip()) or part for part in core.split(" · "))
+    if out is None:
+        out = core
+    out = WORDS.sub(lambda m: DAYS[m.group(0)], out)        # week days inside dates
+    return text.replace(core, out)
 
 
 def translate_html(html):

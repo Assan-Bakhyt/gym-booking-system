@@ -1,0 +1,15 @@
+{% extends "booking/base.html" %}{% block title %}Reports · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<h1 class="display">Reports</h1>
+<div class="grid g4">
+<div class="kpi"><span class="tag">Active memberships</span><div class="num">{{ active_members }}</div></div>
+<div class="kpi"><span class="tag">In the gym today</span><div class="num">{{ visits_today }}</div></div>
+<div class="kpi"><span class="tag">Class bookings</span><div class="num">{{ bookings_active }}</div></div>
+<div class="kpi"><span class="tag">Waiting for cash</span><div class="num">{{ pending_cash }}</div></div></div>
+<section class="stack"><h2 class="h2">No-show report</h2><p class="mute">Trainers mark attended / no-show on the Attendance page.</p>
+<div class="scroll"><table><tr><th>Class</th><th>Bookings</th><th>No-shows</th><th>No-show %</th><th>Cancelled</th></tr>
+{% for r in rows %}<tr><td><strong>{{ r.class_name }}</strong></td><td>{{ r.total }}</td><td>{{ r.no_shows }}</td><td>{{ r.pct }}%</td><td>{{ r.cancelled }}</td></tr>{% endfor %}</table></div></section>
+<section class="stack"><h2 class="h2">Revenue by plan</h2>
+<div class="scroll"><table><tr><th>Plan</th><th>Method</th><th>Payments</th><th>Total</th></tr>
+{% for r in revenue %}<tr><td><strong>{{ r.membership__plan__name }}</strong></td><td>{{ r.method }}</td><td>{{ r.n }}</td><td class="mono">{{ r.total|floatformat:0 }} ₸</td></tr>
+{% empty %}<tr><td colspan="4" class="mute">No payments yet</td></tr>{% endfor %}</table></div></section>
+<a class="btn ghost" style="align-self:flex-start" href="/admin/">Open admin panel (CRUD)</a></div>{% endblock %}

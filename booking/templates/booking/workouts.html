@@ -1,0 +1,11 @@
+{% extends "booking/base.html" %}{% block title %}Workouts · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<h1 class="display">Workouts</h1>
+<div class="grid g3">
+<div class="kpi"><span class="tag">Your goal</span><div class="num" style="font-size:34px;text-transform:uppercase">{{ profile.get_goal_display|default:"Not set" }}</div></div>
+<div class="kpi"><span class="tag">Height</span><div class="num" style="font-size:34px">{% if profile.height_cm %}{{ profile.height_cm }} cm{% else %}Not set{% endif %}</div></div>
+<div class="kpi"><span class="tag">Weight</span><div class="num" style="font-size:34px">{% if profile.weight_kg %}{{ profile.weight_kg }} kg{% else %}Not set{% endif %}</div></div>
+</div>
+<div class="soon"><span class="tag">In development · week 14</span><h2 class="h2">Exercises for your goal</h2>
+<p class="mute">A selection of exercises and training advice built from your goal, height and weight will appear here.</p>
+<a class="btn ghost" style="align-self:flex-start" href="{% url 'profile' %}">Update my data</a></div>
+</div>{% endblock %}

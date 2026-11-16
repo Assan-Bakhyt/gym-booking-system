@@ -1,0 +1,32 @@
+{% extends "booking/base.html" %}{% block title %}Front desk · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<div class="split" style="align-items:flex-end"><h1 class="display grow">Front desk</h1>
+<form method="get" class="side form"><label>Scan the barcode or type the code / email
+<input name="code" value="{{ code }}" inputmode="numeric" autofocus autocomplete="off" placeholder="10000001"></label><button class="btn wide">Find member</button></form></div>
+
+{% if member %}<section class="split">
+<div class="grow card"><div class="between"><span class="tag">Member · {{ member.profile.code }}</span>
+{% if membership %}<span class="pill on">active</span>{% elif pending %}<span class="pill wait">waiting for cash</span>{% else %}<span class="pill">no membership</span>{% endif %}</div>
+<h2 class="display" style="font-size:clamp(40px,6vw,76px)">{{ member.get_full_name|default:member.username }}</h2>
+<p class="mute">{{ member.email }}{% if member.profile.phone %} · {{ member.profile.phone }}{% endif %}</p>
+{% if membership %}<div class="grid g3">
+<div class="kpi"><span class="tag">Plan</span><div class="num" style="font-size:30px;text-transform:uppercase">{{ membership.plan.name }}</div></div>
+<div class="kpi"><span class="tag">Valid until</span><div class="num" style="font-size:30px">{{ membership.end_date|date:"d.m.Y" }}</div></div>
+<div class="kpi"><span class="tag">Visits left</span><div class="num" style="font-size:30px">{% if left is None %}∞{% else %}{{ left }}{% endif %}</div></div></div>{% endif %}
+</div>
+<div class="side stack">
+{% if membership %}<form method="post" action="{% url 'desk_checkin' %}">{% csrf_token %}<input type="hidden" name="code" value="{{ member.profile.code }}">
+<button class="btn wide" style="min-height:84px;font-size:24px">{% if in_today %}Let in again{% else %}Check in{% endif %}</button></form>
+<p class="mute">{% if in_today %}Already counted today. A second entry does not use a visit.{% else %}Counts one visit for today.{% endif %}</p>
+{% elif pending %}<div class="card hot"><span class="tag">Cash payment</span><div class="num" style="font-size:44px">{{ pending.plan.price|floatformat:0 }} ₸</div><p>{{ pending.plan.name }} · {{ pending.plan.duration_days }} days</p>
+<form method="post" action="{% url 'desk_activate' pending.id %}">{% csrf_token %}<input type="hidden" name="code" value="{{ member.profile.code }}"><button class="btn light wide">Cash accepted, activate</button></form></div>
+{% else %}<div class="card dash"><p>No membership. The member chooses a plan in the app, then you scan the barcode again.</p></div>{% endif %}
+</div></section>{% endif %}
+
+<div class="split">
+<section class="grow stack"><div class="between"><h2 class="h2">In the gym today</h2><span class="mono">{{ today_visits|length }}</span></div>
+<div>{% for v in today_visits %}<div class="between" style="padding:12px 0;border-top:1px solid var(--line)"><span><strong>{{ v.user.get_full_name|default:v.user.username }}</strong> <span class="mute">· {{ v.membership.plan.name }}</span></span><span class="mono mute">{{ v.checked_at|date:"H:i" }}</span></div>
+{% empty %}<p class="mute" style="padding:12px 0;border-top:1px solid var(--line)">Nobody checked in yet</p>{% endfor %}</div></section>
+<section class="side stack"><h2 class="h2">Waiting for cash</h2>
+<div>{% for m in waiting %}<a class="between" style="padding:12px 0;border-top:1px solid var(--line);text-decoration:none" href="{% url 'desk' %}?code={{ m.user.profile.code }}"><span><strong>{{ m.user.get_full_name|default:m.user.username }}</strong> <span class="mute">· {{ m.plan.name }}</span></span><span class="mono">{{ m.plan.price|floatformat:0 }} ₸</span></a>
+{% empty %}<p class="mute" style="padding:12px 0;border-top:1px solid var(--line)">No pending payments</p>{% endfor %}</div></section>
+</div></div>{% endblock %}

@@ -1,0 +1,65 @@
+{% load static %}<!DOCTYPE html><html lang="{{ lang }}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0B0B0C">
+<title>{% block title %}QUAT gym{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'booking/app.css' %}"></head>
+<body>{% with n=request.resolver_match.url_name %}
+<header class="top"><div class="wrap">
+<a class="brand" href="{% url 'schedule' %}"><i aria-hidden="true"></i>QUAT</a>
+<nav class="nav" aria-label="Main">
+{% if role == "member" %}
+<a href="{% url 'schedule' %}" class="{% if n == 'schedule' or n == 'my_bookings' %}on{% endif %}">Classes</a>
+<a href="{% url 'trainers' %}" class="{% if n == 'trainers' %}on{% endif %}">Trainers</a>
+<a href="{% url 'pass' %}" class="{% if n == 'pass' %}on{% endif %}">My pass</a>
+<a href="{% url 'workouts' %}" class="{% if n == 'workouts' %}on{% endif %}">Workouts</a>
+<a href="{% url 'profile' %}" class="{% if n == 'profile' or n == 'plans' or n == 'checkout' %}on{% endif %}">Profile</a>
+{% elif role == "trainer" %}
+<a href="{% url 'trainer' %}" class="{% if n == 'trainer' %}on{% endif %}">My classes</a>
+<a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a>
+<a href="{% url 'profile' %}" class="{% if n == 'profile' %}on{% endif %}">Profile</a>
+{% elif role == "reception" %}
+<a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}">Front desk</a>
+<a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a>
+<a href="{% url 'profile' %}" class="{% if n == 'profile' %}on{% endif %}">Profile</a>
+{% elif role == "admin" %}
+<a href="{% url 'report' %}" class="{% if n == 'report' %}on{% endif %}">Reports</a>
+<a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}">Front desk</a>
+<a href="{% url 'trainer' %}" class="{% if n == 'trainer' %}on{% endif %}">Attendance</a>
+<a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a>
+<a href="/admin/">Admin panel</a>
+{% else %}
+<a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Classes</a>
+<a href="{% url 'trainers' %}" class="{% if n == 'trainers' %}on{% endif %}">Trainers</a>
+<a href="{% url 'plans' %}" class="{% if n == 'plans' %}on{% endif %}">Membership</a>
+{% endif %}
+</nav>
+<div class="who">
+<span class="lang" role="group" aria-label="Language"><a href="{% url 'set_lang' 'en' %}" class="{% if lang == 'en' %}on{% endif %}">EN</a><a href="{% url 'set_lang' 'ru' %}" class="{% if lang == 'ru' %}on{% endif %}">RU</a></span>
+{% if user.is_authenticated %}<span class="tag hide-m">{{ role }} · {{ user.get_full_name|default:user.username }}</span>
+<a class="btn ghost sm" href="{% url 'logout' %}">Log out</a>
+{% else %}<a class="btn ghost sm" href="{% url 'login' %}">Log in</a><a class="btn sm hide-m" href="{% url 'register' %}">Join</a>{% endif %}
+</div></div></header>
+{% if messages %}<div class="msgs" role="status">{% for m in messages %}<div class="msg {{ m.tags }}"><div class="wrap">{{ m }}</div></div>{% endfor %}</div>{% endif %}
+{% block hero %}{% endblock %}
+<main><div class="wrap">{% block content %}{% endblock %}</div></main>
+<footer><div class="wrap"><span class="tag">QUAT gym · Gym Booking System · Team 10 · BIS · test data</span></div></footer>
+
+<nav class="tabbar" aria-label="Tabs">
+{% if role == "member" %}
+<a href="{% url 'schedule' %}" class="{% if n == 'schedule' or n == 'my_bookings' %}on{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Classes</a>
+<a href="{% url 'trainers' %}" class="{% if n == 'trainers' %}on{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12h3M19 12h3M5 7v10M19 7v10M8 9v6M16 9v6M8 12h8"/></svg>Trainers</a>
+<a href="{% url 'pass' %}" class="main" aria-label="My pass, barcode"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5v14M8 5v14M11 5v14M15 5v14M18 5v14M21 5v14"/></svg></b>Pass</a>
+<a href="{% url 'workouts' %}" class="{% if n == 'workouts' %}on{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Workouts</a>
+<a href="{% url 'profile' %}" class="{% if n == 'profile' or n == 'plans' or n == 'checkout' %}on{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Profile</a>
+{% elif role == "trainer" %}
+<a href="{% url 'trainer' %}" class="{% if n == 'trainer' %}on{% endif %}">My classes</a><a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a><a href="{% url 'profile' %}" class="{% if n == 'profile' %}on{% endif %}">Profile</a>
+{% elif role == "reception" %}
+<a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}">Front desk</a><a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a><a href="{% url 'profile' %}" class="{% if n == 'profile' %}on{% endif %}">Profile</a>
+{% elif role == "admin" %}
+<a href="{% url 'report' %}" class="{% if n == 'report' %}on{% endif %}">Reports</a><a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}">Desk</a><a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a>
+{% else %}
+<a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Classes</a><a href="{% url 'plans' %}" class="{% if n == 'plans' %}on{% endif %}">Membership</a><a href="{% url 'login' %}" class="{% if n == 'login' %}on{% endif %}">Log in</a><a href="{% url 'register' %}" class="{% if n == 'register' %}on{% endif %}">Join</a>
+{% endif %}
+</nav>
+{% endwith %}</body></html>

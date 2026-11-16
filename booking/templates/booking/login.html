@@ -1,0 +1,11 @@
+{% extends "booking/base.html" %}{% block title %}Log in · QUAT gym{% endblock %}
+{% block hero %}<section class="hero {{ photo }}"><div class="ghostword" aria-hidden="true">Welcome</div><div class="wrap" style="flex-direction:row;flex-wrap:wrap;gap:40px 72px;align-items:flex-end">
+<h1 class="display" style="flex:999 1 380px"><span>Log</span><span class="red">in.</span></h1>
+<form method="post" class="form" style="flex:1 1 360px;max-width:460px;width:100%">{% csrf_token %}
+<label>Email<input name="email" type="text" autocomplete="username" required placeholder="member1@gym.kz"></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<button class="btn wide">Log in</button>
+<p class="mute">No account yet? <a href="{% url 'register' %}">Join the gym</a></p></form>
+</div></section>{% endblock %}{% block content %}
+<div class="soon"><span class="tag">Test accounts · password gym12345</span>
+<p class="mute">Member: member1@gym.kz · Trainer: daniyar@gym.kz · Front desk: reception@gym.kz · Admin: admin / admin12345</p></div>{% endblock %}

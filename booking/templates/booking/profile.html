@@ -21,5 +21,8 @@
 {% else %}<div class="card dash"><h3 style="font-size:28px">No active membership</h3><a class="btn" href="{% url 'plans' %}">Choose a plan</a></div>{% endif %}
 {% if history %}<div class="stack gap8"><span class="tag">History</span>{% for m in history %}<div class="between" style="padding:10px 0;border-top:1px solid var(--line)"><span>{{ m.plan.name }}</span><span class="mono mute">{{ m.start_date|date:"d.m" }} to {{ m.end_date|date:"d.m.y" }} · {{ m.status }}</span></div>{% endfor %}</div>{% endif %}
 <a href="{% url 'my_bookings' %}">My class bookings</a>
+<form method="post" action="{% url 'delete_account' %}" class="card dash" style="margin-top:16px">{% csrf_token %}<span class="tag">Danger zone</span>
+<p class="mute">Your account is closed and future bookings are cancelled. Payment history stays for reports.</p>
+<button class="btn ghost">Delete my account</button></form>
 </div>{% endif %}
 </div>{% endif %}</div>{% endblock %}

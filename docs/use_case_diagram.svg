@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 980" font-family="Arial, sans-serif" font-size="15"><rect width="1280" height="980" fill="#fff"/>
+<rect x="300" y="20" width="680" height="890" fill="#fafafa" stroke="#111" stroke-width="2"/><text x="640" y="50" text-anchor="middle" font-weight="700" font-size="18">Gym Booking System (QUAT gym)</text>
+<line x1="144" y1="160" x2="330" y2="110" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="160" x2="330" y2="202" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="160" x2="330" y2="846" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="520" x2="330" y2="110" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="520" x2="330" y2="202" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="520" x2="330" y2="294" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="520" x2="330" y2="386" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="520" x2="330" y2="478" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="520" x2="330" y2="570" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="520" x2="330" y2="662" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="520" x2="330" y2="754" stroke="#888" stroke-width="1.2"/>
+<line x1="144" y1="520" x2="330" y2="846" stroke="#888" stroke-width="1.2"/>
+<line x1="1136" y1="200" x2="950" y2="200" stroke="#888" stroke-width="1.2"/>
+<line x1="1136" y1="470" x2="950" y2="420" stroke="#888" stroke-width="1.2"/>
+<line x1="1136" y1="470" x2="950" y2="520" stroke="#888" stroke-width="1.2"/>
+<line x1="1136" y1="790" x2="950" y2="740" stroke="#888" stroke-width="1.2"/>
+<line x1="1136" y1="790" x2="950" y2="840" stroke="#888" stroke-width="1.2"/>
+<ellipse cx="480" cy="110" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="480" y="115" text-anchor="middle">Register / log in</text>
+<ellipse cx="480" cy="202" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="480" y="207" text-anchor="middle">Search classes, trainers, plans</text>
+<ellipse cx="480" cy="294" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="480" y="299" text-anchor="middle">Buy membership (Kaspi / card)</text>
+<ellipse cx="480" cy="386" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="480" y="391" text-anchor="middle">Reserve membership for cash</text>
+<ellipse cx="480" cy="478" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="480" y="483" text-anchor="middle">Show barcode pass</text>
+<ellipse cx="480" cy="570" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="480" y="575" text-anchor="middle">Book a group class</text>
+<ellipse cx="480" cy="662" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="480" y="667" text-anchor="middle">Cancel booking</text>
+<ellipse cx="480" cy="754" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="480" y="759" text-anchor="middle">Edit profile and body data</text>
+<ellipse cx="480" cy="846" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="480" y="851" text-anchor="middle">Switch language EN / RU</text>
+<ellipse cx="800" cy="200" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="800" y="205" text-anchor="middle">Mark attended / no-show</text>
+<ellipse cx="800" cy="420" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="800" y="425" text-anchor="middle">Check in member (1 visit per day)</text>
+<ellipse cx="800" cy="520" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="800" y="525" text-anchor="middle">Accept cash, activate membership</text>
+<ellipse cx="800" cy="740" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="800" y="745" text-anchor="middle">View reports and statistics</text>
+<ellipse cx="800" cy="840" rx="150" ry="34" fill="#fff" stroke="#C8102E" stroke-width="2"/><text x="800" y="845" text-anchor="middle">Manage data (CRUD) and roles</text>
+<g stroke="#111" stroke-width="2" fill="none"><circle cx="120" cy="126" r="12"/><path d="M120 138V170M100 152H140M120 170L104 196M120 170L136 196"/></g><text x="120" y="218" text-anchor="middle" font-weight="700">Guest</text>
+<g stroke="#111" stroke-width="2" fill="none"><circle cx="120" cy="486" r="12"/><path d="M120 498V530M100 512H140M120 530L104 556M120 530L136 556"/></g><text x="120" y="578" text-anchor="middle" font-weight="700">Member</text>
+<g stroke="#111" stroke-width="2" fill="none"><circle cx="1160" cy="166" r="12"/><path d="M1160 178V210M1140 192H1180M1160 210L1144 236M1160 210L1176 236"/></g><text x="1160" y="258" text-anchor="middle" font-weight="700">Trainer</text>
+<g stroke="#111" stroke-width="2" fill="none"><circle cx="1160" cy="436" r="12"/><path d="M1160 448V480M1140 462H1180M1160 480L1144 506M1160 480L1176 506"/></g><text x="1160" y="528" text-anchor="middle" font-weight="700">Front desk</text>
+<g stroke="#111" stroke-width="2" fill="none"><circle cx="1160" cy="756" r="12"/><path d="M1160 768V800M1140 782H1180M1160 800L1144 826M1160 800L1176 826"/></g><text x="1160" y="848" text-anchor="middle" font-weight="700">Admin</text>
+<text x="640" y="950" text-anchor="middle" fill="#444">5 actors · 14 use cases · Team 10 · Askhat</text></svg>

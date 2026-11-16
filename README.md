@@ -7,7 +7,7 @@ Double click **run.bat**. It installs Django, creates the database with test dat
 
 Other systems: `pip install "django>=5.1"`, `python manage.py migrate`, `python manage.py seed`, `python manage.py runserver`.
 
-- `run_tests.bat`: 25 automated tests
+- `run_tests.bat`: 28 automated tests
 - `reset_data.bat`: restore the test data
 - Logins and a 3 minute demo: [LOGINS.md](LOGINS.md)
 
@@ -24,7 +24,8 @@ Other systems: `pip install "django>=5.1"`, `python manage.py migrate`, `python 
 | Trainer marks attended / no-show in own classes | /trainer/ |
 | Reports: statistics, no-shows, revenue | /report/ |
 | Admin panel: CRUD for every table | /admin/ |
-| Two languages EN / RU | switch in the header |
+| Two languages EN / RU (full translation, Russian search) | switch in the header |
+| Member deletes the account (history stays) | /profile/ |
 
 ## Team
 | Member | Role | Files |
@@ -34,6 +35,8 @@ Other systems: `pip install "django>=5.1"`, `python manage.py migrate`, `python 
 | Ruslan Myrzabayev | Data & Database | tables, transactions, gym visits |
 | Askhat Aushet | Systems Analysis & Requirements | requirements, use-case diagram, RU texts |
 | Nizhat Yussupzhanov | Testing, Analytics & Integration | tests, reports |
+
+Evidence per member: [Bakhyt](docs/bakhyt_week12_endpoints_roles.md) · [Ruslan](docs/ruslan_week12_database_actions.md) · [Nizhat](docs/nizhat_week12_test_report.md) · [Askhat](docs/askhat_week12_usecases_tests_languages.md) · [use-case diagram](docs/use_case_diagram.svg)
 
 Details: [WHO_DID_WHAT.md](WHO_DID_WHAT.md) · Week 12 report and speaking notes: [docs/WEEK12_TEAM_REPORT.md](docs/WEEK12_TEAM_REPORT.md) · Plan: [docs/PLAN_weeks12-15.md](docs/PLAN_weeks12-15.md)
 

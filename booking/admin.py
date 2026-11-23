@@ -2,7 +2,7 @@
 from django import forms
 from django.contrib import admin
 
-from .models import Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
+from .models import LoginAttempt, Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
 
 
 @admin.register(MembershipPlan)
@@ -85,3 +85,23 @@ class VisitAdmin(admin.ModelAdmin):
     list_display = ("user", "day", "checked_at", "checked_by", "membership")
     list_filter = ("day",)
     search_fields = ("user__username",)
+
+
+@admin.register(LoginAttempt)
+class LoginAttemptAdmin(admin.ModelAdmin):
+    """Bakhyt: every login try. Read only. Action "Unlock" lets a locked email log in again at once."""
+    list_display = ("username", "success", "ip", "created_at", "note")
+    list_filter = ("success",)
+    search_fields = ("username", "ip")
+    readonly_fields = ("username", "ip", "success", "note", "created_at")
+    actions = ["unlock"]
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.action(description="Unlock these emails (start the count again)")
+    def unlock(self, request, queryset):
+        names = set(queryset.values_list("username", flat=True))
+        for name in names:
+            LoginAttempt.objects.create(username=name, success=True, note=f"unlocked by {request.user.username}")
+        self.message_user(request, f"Unlocked: {', '.join(sorted(names))}")

@@ -153,3 +153,18 @@ class GymVisit(models.Model):
 
     def __str__(self):
         return f"{self.user} · {self.day}"
+
+
+class LoginAttempt(models.Model):
+    """Bakhyt (week 13): every login try, for the brute force limit (booking/security.py)."""
+    username = models.CharField(max_length=150, db_index=True)       # email that was typed
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    success = models.BooleanField(default=False)
+    note = models.CharField(max_length=60, blank=True)              # "unlocked by admin"
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.username} · {'ok' if self.success else 'wrong'} · {self.created_at:%d.%m %H:%M}"

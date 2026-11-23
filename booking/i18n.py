@@ -137,6 +137,8 @@ RU = {
     "No visits left on this membership": "Посещения по этому абонементу закончились",
     "You can mark attendance only in your own classes": "Отмечать явку можно только в своих занятиях",
     "This booking was cancelled": "Эта запись была отменена",
+    # week 13 · Bakhyt: login limit
+    "Wait": "Подожди",
 }
 
 # texts with a changing part: {0}, {1} are the parts, each part is translated too
@@ -160,6 +162,8 @@ RULES = [(re.compile(p), t) for p, t in [
     (r"^(.+): entry allowed\. Already counted today, no new visit\.$", "{0}: вход разрешён. Сегодня уже засчитано, новое посещение не списано."),
     (r"^Cash accepted\. (.+) is active until (.+)\.$", "Наличные приняты. Абонемент «{0}» активен до {1}."),
     (r"^Account of (.+) is closed\.$", "Аккаунт {0} закрыт."),
+    (r"^Too many wrong passwords\. Try again in (\S+)$", "Слишком много неверных паролей. Попробуй снова через {0}"),
+    (r"^Attempts left before a 5 minute pause: (\d+)$", "Осталось попыток до паузы 5 минут: {0}"),
 ]]
 
 DAYS = {"Monday": "Понедельник", "Tuesday": "Вторник", "Wednesday": "Среда", "Thursday": "Четверг", "Friday": "Пятница",

@@ -277,3 +277,44 @@ class GymTests(TestCase):
         r = self.client.get("/", {"q": "йога"})
         self.assertContains(r, "Йога")
         self.assertNotContains(r, "Бокс")
+
+    # ================= Week 13 =================
+    # ---------------- Bakhyt: limited password attempts (FR22)
+    def test_bakhyt_FR22_five_wrong_passwords_lock_the_email(self):
+        from .models import LoginAttempt
+        for i in range(4):
+            r = self.client.post("/login/", {"email": "m1@gym.kz", "password": "wrong"})
+            self.assertContains(r, "Wrong email or password")
+        self.assertContains(r, "Attempts left before a 5 minute pause: 1")
+        r = self.client.post("/login/", {"email": "m1@gym.kz", "password": "wrong"})
+        self.assertContains(r, "Too many wrong passwords")
+        # even the correct password is refused while the email is locked
+        r = self.client.post("/login/", {"email": "m1@gym.kz", "password": "gym12345"})
+        self.assertContains(r, "Too many wrong passwords")
+        self.assertFalse(self.client.login(username="m1@gym.kz", password="gym12345"))
+        self.assertEqual(LoginAttempt.objects.filter(username="m1@gym.kz", success=False).count(), 6)
+        # other members are not affected
+        self.assertTrue(self.client.login(username="m2@gym.kz", password="gym12345"))
+
+    def test_bakhyt_FR22_lock_ends_after_5_minutes_and_success_resets(self):
+        from .models import LoginAttempt
+        from .security import attempts_left, lock_seconds
+        for i in range(5):
+            self.client.post("/login/", {"email": "m1@gym.kz", "password": "wrong"})
+        self.assertGreater(lock_seconds("m1@gym.kz"), 250)
+        LoginAttempt.objects.update(created_at=timezone.now() - timedelta(minutes=6))   # 6 minutes later
+        self.assertEqual(lock_seconds("m1@gym.kz"), 0)
+        r = self.client.post("/login/", {"email": "m1@gym.kz", "password": "gym12345"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(attempts_left("m1@gym.kz"), 5)                 # a correct login starts the count again
+
+    def test_bakhyt_FR22_admin_unlock(self):
+        from .models import LoginAttempt
+        from .security import lock_seconds
+        for i in range(5):
+            self.client.post("/login/", {"email": "m1@gym.kz", "password": "wrong"})
+        User.objects.create_superuser("admin", "a@a.kz", "admin12345")
+        self.client.login(username="admin", password="admin12345")
+        ids = list(LoginAttempt.objects.filter(username="m1@gym.kz").values_list("id", flat=True))
+        self.client.post("/admin/booking/loginattempt/", {"action": "unlock", "_selected_action": ids})
+        self.assertEqual(lock_seconds("m1@gym.kz"), 0)

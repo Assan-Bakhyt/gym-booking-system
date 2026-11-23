@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from .i18n import RU
 from .models import Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
+from .security import MAX_FAILS, WARN_FROM, attempts_left, client_ip, lock_seconds
 from .services import (BookingError, activate_cash, active_membership, book_class, buy_membership, cancel_booking,
                        check_in, delete_account, find_member, get_role, mark_attendance, register_member)
 
@@ -100,14 +101,25 @@ def register_view(request):
 
 
 def login_view(request):
+    wait = 0
     if request.method == "POST":
-        user = authenticate(request, username=(request.POST.get("email") or "").strip().lower(),
-                            password=request.POST.get("password"))
-        if user:
-            login(request, user)
-            return redirect(request.GET.get("next") or HOME.get(get_role(user), "schedule"))
-        messages.error(request, "Wrong email or password")
-    return render(request, "booking/login.html")
+        email = (request.POST.get("email") or "").strip().lower()
+        wait = lock_seconds(email, client_ip(request))          # Bakhyt: brute force limit
+        if wait:
+            messages.error(request, f"Too many wrong passwords. Try again in {wait // 60}:{wait % 60:02d}")
+        else:
+            user = authenticate(request, username=email, password=request.POST.get("password"))
+            if user:
+                login(request, user)
+                return redirect(request.GET.get("next") or HOME.get(get_role(user), "schedule"))
+            messages.error(request, "Wrong email or password")
+            left = attempts_left(email)
+            wait = lock_seconds(email, client_ip(request))
+            if wait:
+                messages.error(request, f"Too many wrong passwords. Try again in {wait // 60}:{wait % 60:02d}")
+            elif left <= MAX_FAILS - WARN_FROM:
+                messages.error(request, f"Attempts left before a 5 minute pause: {left}")
+    return render(request, "booking/login.html", {"wait": wait, "email": request.POST.get("email", "")})
 
 
 def logout_view(request):

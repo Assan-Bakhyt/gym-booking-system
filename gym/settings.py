@@ -129,6 +129,13 @@ MAILERS = {
     },
 }
 
+# Bakhyt (week 13): login with the brute force limit, see booking/security.py
+AUTHENTICATION_BACKENDS = ["booking.security.LockoutBackend"]
+
+import sys  # noqa: E402
+if "test" in sys.argv:                       # tests only: same hash algorithm, fewer rounds = fast tests
+    PASSWORD_HASHERS = ["booking.security.FastTestHasher"]
+
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'

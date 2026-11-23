@@ -400,3 +400,58 @@ class GymTests(TestCase):
         b = book_class(self.m[0], self.soon.id)
         b = mark_attendance(t, b.id, "attended")
         self.assertEqual(b.attendance_source, "trainer")
+
+    # ---------------- Radmir: waiting list (FR25)
+    def fill_yoga(self):
+        for u in self.m[:3]:                                   # capacity 3
+            book_class(u, self.yoga.id)
+
+    def test_radmir_FR25_cancel_gives_place_to_first_in_queue(self):
+        from .models import Notification, WaitlistEntry
+        from .services import join_waitlist
+        self.fill_yoga()
+        self.assertEqual(self.err(book_class, self.m[3], self.yoga.id), "CLASS_FULL")
+        first = join_waitlist(self.m[3], self.yoga.id)
+        second = join_waitlist(self.m[4], self.yoga.id)
+        self.assertEqual((first.position(), second.position()), (1, 2))
+        b = Booking.objects.get(user=self.m[0], session=self.yoga)
+        cancel_booking(self.m[0], b.id)
+        self.assertTrue(Booking.objects.filter(user=self.m[3], session=self.yoga, status="booked").exists())
+        self.assertEqual(self.yoga.booked_count(), 3)                   # the place did not stay empty
+        first.refresh_from_db(); second.refresh_from_db()
+        self.assertEqual((first.status, second.status), ("promoted", "waiting"))
+        self.assertEqual(second.position(), 1)
+        self.assertIn("You got a place in Yoga", Notification.objects.get(user=self.m[3]).text)
+
+    def test_radmir_FR25_queue_rules(self):
+        from .services import join_waitlist
+        self.assertEqual(self.err(join_waitlist, self.m[3], self.yoga.id), "HAS_PLACES")
+        self.fill_yoga()
+        self.assertEqual(self.err(join_waitlist, self.m[0], self.yoga.id), "ALREADY_BOOKED")
+        join_waitlist(self.m[3], self.yoga.id)
+        self.assertEqual(self.err(join_waitlist, self.m[3], self.yoga.id), "ALREADY_WAITING")
+        expired = self.member(9, active=False)
+        self.assertEqual(self.err(join_waitlist, expired, self.yoga.id), "NO_ACTIVE_MEMBERSHIP")
+        self.assertEqual(self.err(join_waitlist, self.m[3], self.soon.id), "QUEUE_CLOSED")   # < 2 hours left
+
+    def test_radmir_FR25_member_without_membership_is_skipped(self):
+        from .models import WaitlistEntry
+        from .services import join_waitlist
+        self.fill_yoga()
+        e3, e4 = join_waitlist(self.m[3], self.yoga.id), join_waitlist(self.m[4], self.yoga.id)
+        Membership.objects.filter(user=self.m[3]).update(status="expired")       # m4 ended while waiting
+        cancel_booking(self.m[0], Booking.objects.get(user=self.m[0], session=self.yoga).id)
+        e3.refresh_from_db(); e4.refresh_from_db()
+        self.assertEqual((e3.status, e4.status), ("expired", "promoted"))
+
+    def test_radmir_FR25_waitlist_in_browser(self):
+        self.fill_yoga()
+        self.client.login(username="m4@gym.kz", password="gym12345")
+        self.assertContains(self.client.get("/"), "Join waiting list")
+        r = self.client.post(f"/waitlist/{self.yoga.id}/", follow=True)
+        self.assertContains(r, "You are number 1 in the waiting list")
+        self.assertContains(self.client.get("/my/"), "Leave queue")
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.client.post(f"/cancel/{Booking.objects.get(user=self.m[0], session=self.yoga).id}/")
+        self.client.login(username="m4@gym.kz", password="gym12345")
+        self.assertContains(self.client.get("/notifications/"), "You got a place in Yoga")

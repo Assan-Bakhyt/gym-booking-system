@@ -161,6 +161,48 @@ class GymVisit(models.Model):
         return f"{self.user} · {self.day}"
 
 
+class WaitlistEntry(models.Model):
+    """Radmir (week 13): a member waits for a place in a full class.
+    When somebody cancels, the first in the queue is booked automatically and gets a notification."""
+    STATUS = [("waiting", "waiting"), ("promoted", "got a place"), ("left", "left the queue"), ("expired", "expired")]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="waitlist")
+    session = models.ForeignKey(ClassSession, on_delete=models.PROTECT, related_name="waitlist")
+    status = models.CharField(max_length=10, choices=STATUS, default="waiting")
+    created_at = models.DateTimeField(auto_now_add=True)          # queue order = time of joining
+    changed_at = models.DateTimeField(null=True, blank=True)
+    booking = models.OneToOneField("Booking", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "session"], condition=Q(status="waiting"),
+                                               name="uq_one_place_in_queue")]
+
+    def position(self):
+        return WaitlistEntry.objects.filter(session_id=self.session_id, status="waiting",
+                                            created_at__lte=self.created_at).count()
+
+    def __str__(self):
+        return f"{self.user} · {self.session} · {self.status}"
+
+
+class Notification(models.Model):
+    """Radmir (week 13): message inside the app (bell in the header). Text is in English,
+    the language switch translates it like every other text."""
+    KIND = [("waitlist", "waiting list"), ("payment", "payment"), ("system", "system")]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
+    kind = models.CharField(max_length=10, choices=KIND, default="system")
+    text = models.CharField(max_length=200)
+    link = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} · {self.text}"
+
+
 class LoginAttempt(models.Model):
     """Bakhyt (week 13): every login try, for the brute force limit (booking/security.py)."""
     username = models.CharField(max_length=150, db_index=True)       # email that was typed

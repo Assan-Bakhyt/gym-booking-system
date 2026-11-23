@@ -168,6 +168,17 @@ RU = {
     "Attendance is marked by the pass scan at the front desk. Change it only if somebody came without a scan.":
         "Явка отмечается сканом пропуска на ресепшене. Меняй вручную, только если человек пришёл без скана.",
     "pass scan": "скан пропуска", "auto, no scan": "авто, скана не было",
+    # week 13 · Radmir: waiting list, notifications
+    "Join waiting list": "Встать в лист ожидания", "Waiting list": "Лист ожидания", "Leave queue": "Выйти из очереди",
+    "If somebody cancels, the first in the queue is booked automatically and gets a notification. The queue closes 2 hours before the class.":
+        "Если кто-то отменит запись, первый в очереди записывается автоматически и получает уведомление. Очередь закрывается за 2 часа до занятия.",
+    "Notifications": "Уведомления", "new": "новое", "No notifications yet": "Уведомлений пока нет",
+    "You can join the waiting list. If somebody cancels, you are booked automatically.":
+        "Можно встать в лист ожидания. Если кто-то отменит запись, ты запишешься автоматически.",
+    "You left the waiting list.": "Ты вышел из листа ожидания.",
+    "The waiting list closes 2 hours before the class": "Лист ожидания закрывается за 2 часа до занятия",
+    "There are free places. Just book the class": "Есть свободные места. Просто запишись",
+    "You are already in the waiting list": "Ты уже в листе ожидания", "You are not in this waiting list": "Тебя нет в этом листе ожидания",
 }
 
 # texts with a changing part: {0}, {1} are the parts, each part is translated too
@@ -193,6 +204,11 @@ RULES = [(re.compile(p), t) for p, t in [
     (r"^Account of (.+) is closed\.$", "Аккаунт {0} закрыт."),
     (r"^Too many wrong passwords\. Try again in (\S+)$", "Слишком много неверных паролей. Попробуй снова через {0}"),
     (r"^(.+): (active|blocked)$", "{0}: {1}"),
+    (r"^In queue · #(\d+)$", "В очереди · №{0}"), (r"^#(\d+) in queue$", "№{0} в очереди"),
+    (r"^(\d+) in waiting list$", "в очереди: {0}"),
+    (r"^You are number (\d+) in the waiting list\. We will notify you\.$", "Ты номер {0} в листе ожидания. Мы пришлём уведомление."),
+    (r"^You got a place in (.+) on (\S+) at (\S+)\. You are booked\.$", "Освободилось место: {0}, {1} в {2}. Ты записан."),
+    (r"^A place in (.+) became free, but you have no active membership\.$", "В {0} освободилось место, но у тебя нет активного абонемента."),
     (r"^Attempts left before a 5 minute pause: (\d+)$", "Осталось попыток до паузы 5 минут: {0}"),
 ]]
 

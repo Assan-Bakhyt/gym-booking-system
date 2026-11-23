@@ -26,9 +26,11 @@
 <div class="when"><span class="tag">{{ s.start_time|date:"D d.m" }}</span><div class="num">{{ s.start_time|date:"H:i" }}</div></div>
 <div class="what"><h3>{{ s.class_name }}</h3><p class="mute">{{ s.trainer }} · {{ s.room }} · {{ s.duration_min }} min</p></div>
 <div class="seats"><div class="between"><span class="tag">Places</span><span class="mono">{{ s.taken }} / {{ s.capacity }}</span></div>
-<div class="bar {% if s.full %}full{% endif %}" aria-hidden="true"><i style="width:{{ s.pct }}%"></i></div></div>
+<div class="bar {% if s.full %}full{% endif %}" aria-hidden="true"><i style="width:{{ s.pct }}%"></i></div>{% if s.waiting %}<span class="tag">{{ s.waiting }} in waiting list</span>{% endif %}</div>
 <div class="act">{% if s.id in my_ids %}<a class="btn line" href="{% url 'my_bookings' %}">Booked ✓</a>
-{% elif role == "member" %}<form method="post" action="{% url 'book' s.id %}">{% csrf_token %}<button class="btn {% if s.full %}ghost{% endif %}">{% if s.full %}Full{% else %}Book{% endif %}</button></form>
+{% elif s.queue %}<form method="post" action="{% url 'waitlist_leave' s.queue.id %}">{% csrf_token %}<input type="hidden" name="back" value="/"><button class="btn line">In queue · #{{ s.queue.position }}</button></form>
+{% elif role == "member" and s.full and s.queue_open %}<form method="post" action="{% url 'waitlist_join' s.id %}">{% csrf_token %}<button class="btn ghost">Join waiting list</button></form>
+{% elif role == "member" %}<form method="post" action="{% url 'book' s.id %}">{% csrf_token %}<button class="btn {% if s.full %}ghost{% endif %}" {% if s.full %}disabled{% endif %}>{% if s.full %}Full{% else %}Book{% endif %}</button></form>
 {% elif role == "guest" %}<a class="btn ghost" href="{% url 'login' %}?next=/">Log in to book</a>{% endif %}</div>
 </article>{% empty %}{% if not q %}<p class="mute" style="padding:22px 0;border-top:1px solid var(--line)">No classes in the schedule yet.</p>{% endif %}{% endfor %}
 </section>

@@ -3,6 +3,8 @@ Business rules of the system (one place for all rules).
 
   register_member()   Radmir  · password hashed by Django (PBKDF2-SHA256 + salt), min 8 chars, body data
   book_class()        Radmir  · transaction: lock the class, check membership, check places, save
+  join_waitlist()     Radmir  · (week 13) class is full: stand in the queue
+  promote_waitlist()  Radmir  · (week 13) a place became free: first in the queue is booked + notification
   cancel_booking()    Ruslan  · only own booking, only 'booked', not later than 2 hours before
   buy_membership()    Ruslan  · membership + payment in one transaction (Kaspi / card = paid, cash = pending)
   activate_cash()     Ruslan  · front desk takes cash, pending membership becomes active
@@ -23,7 +25,8 @@ from django.contrib.auth.models import Group, Permission, User
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from .models import Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
+from .models import (Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Notification, Payment,
+                     Trainer, WaitlistEntry)
 
 
 class BookingError(Exception):
@@ -112,6 +115,7 @@ def cancel_booking(user, booking_id):
         raise BookingError("CANCEL_TOO_LATE", "Cancellation closes 2 hours before the class")
     b.status, b.cancelled_at = "cancelled", timezone.now()     # not deleted: history stays
     b.save()
+    promote_waitlist(b.session_id)                              # Radmir: the free place goes to the queue
     return b
 
 
@@ -239,6 +243,7 @@ def close_finished_classes():
         b.attendance_source = "scan" if came else "auto"
         b.save(update_fields=["status", "attendance_source"])
         marked[b.status] += 1
+    WaitlistEntry.objects.filter(status="waiting", session__start_time__lt=now).update(status="expired", changed_at=now)
     return marked
 
 
@@ -265,8 +270,12 @@ def mark_attendance(user, booking_id, status):
 def delete_account(user):
     """We do not erase the rows (payments and visits are needed for reports).
     The account is closed (cannot log in), future bookings are cancelled and the places become free."""
-    n = Booking.objects.filter(user=user, status="booked", session__start_time__gt=timezone.now()).update(
-        status="cancelled", cancelled_at=timezone.now())
+    future = Booking.objects.filter(user=user, status="booked", session__start_time__gt=timezone.now())
+    sessions = list(future.values_list("session_id", flat=True))
+    n = future.update(status="cancelled", cancelled_at=timezone.now())
+    WaitlistEntry.objects.filter(user=user, status="waiting").update(status="left", changed_at=timezone.now())
+    for session_id in sessions:                                 # Radmir: freed places go to the queue
+        promote_waitlist(session_id)
     Membership.objects.filter(user=user, status="pending").update(status="expired")
     user.is_active = False
     user.save(update_fields=["is_active"])
@@ -340,3 +349,83 @@ def reset_staff_password(admin, user_id):
     user.profile.must_change_password = True
     user.profile.save(update_fields=["must_change_password"])
     return user, password
+
+
+# ---------------------------------------------------------------- Radmir (week 13): waiting list
+def notify(user, text, kind="system", link=""):
+    return Notification.objects.create(user=user, text=text, kind=kind, link=link)
+
+
+def can_book(user, session):
+    """Same membership rules as book_class(), without saving. Returns an error code or None."""
+    membership = active_membership(user, timezone.localtime(session.start_time).date())
+    if not membership:
+        return "NO_ACTIVE_MEMBERSHIP"
+    if membership.visits_left() == 0:
+        return "NO_VISITS_LEFT"
+    return None
+
+
+@transaction.atomic
+def join_waitlist(user, session_id):
+    try:
+        session = ClassSession.objects.select_for_update().get(pk=session_id)
+    except ClassSession.DoesNotExist:
+        raise BookingError("SESSION_NOT_FOUND", "Class not found")
+    if session.start_time - timezone.now() < CANCEL_DEADLINE:
+        # after this moment nobody can cancel, so a place cannot become free
+        raise BookingError("QUEUE_CLOSED", "The waiting list closes 2 hours before the class")
+    error = can_book(user, session)
+    if error == "NO_ACTIVE_MEMBERSHIP":
+        raise BookingError(error, "You need an active membership to book")
+    if error:
+        raise BookingError(error, "No visits left on your membership")
+    if session.bookings.filter(user=user, status="booked").exists():
+        raise BookingError("ALREADY_BOOKED", "You already booked this class")
+    if session.bookings.filter(status="booked").count() < session.capacity:
+        raise BookingError("HAS_PLACES", "There are free places. Just book the class")
+    try:
+        with transaction.atomic():
+            return WaitlistEntry.objects.create(user=user, session=session)
+    except IntegrityError:
+        raise BookingError("ALREADY_WAITING", "You are already in the waiting list")
+
+
+@transaction.atomic
+def leave_waitlist(user, entry_id):
+    n = WaitlistEntry.objects.filter(pk=entry_id, user=user, status="waiting").update(
+        status="left", changed_at=timezone.now())
+    if not n:
+        raise BookingError("NOT_IN_QUEUE", "You are not in this waiting list")
+
+
+@transaction.atomic
+def promote_waitlist(session_id):
+    """Fill free places from the queue, first come first served. Called after a cancel, after an account
+    is closed and after the admin makes a class bigger. Returns the new bookings."""
+    session = ClassSession.objects.select_for_update().get(pk=session_id)
+    now = timezone.now()
+    created = []
+    if session.start_time <= now:
+        return created
+    for entry in session.waitlist.select_for_update().filter(status="waiting").select_related("user"):
+        if session.bookings.filter(status="booked").count() >= session.capacity:
+            break
+        when = timezone.localtime(session.start_time)
+        if session.bookings.filter(user=entry.user, status="booked").exists():
+            entry.status, entry.changed_at = "left", now
+            entry.save()
+            continue
+        if can_book(entry.user, session):
+            entry.status, entry.changed_at = "expired", now          # membership ended while waiting
+            entry.save()
+            notify(entry.user, f"A place in {session.class_name} became free, but you have no active membership.",
+                   "waitlist", "/plans/")
+            continue
+        booking = Booking.objects.create(user=entry.user, session=session)
+        entry.status, entry.changed_at, entry.booking = "promoted", now, booking
+        entry.save()
+        notify(entry.user, f"You got a place in {session.class_name} on {when:%d.%m} at {when:%H:%M}. You are booked.",
+               "waitlist", "/my/")
+        created.append(booking)
+    return created

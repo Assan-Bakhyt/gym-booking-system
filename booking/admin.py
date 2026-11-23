@@ -10,7 +10,7 @@ admin.site.site_title = "QUAT gym admin"
 admin.site.index_title = "Tables of the Gym Booking System"
 admin.site.site_url = "/staff/"
 
-from .models import LoginAttempt, Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
+from .models import LoginAttempt, Notification, WaitlistEntry, Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
 
 
 @admin.register(MembershipPlan)
@@ -42,6 +42,12 @@ class SessionAdmin(admin.ModelAdmin):
     list_display = ("class_name", "trainer", "room", "start_time", "capacity", "free_places")
     list_filter = ("class_name", "trainer")
     search_fields = ("class_name", "trainer__full_name", "room")
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and "capacity" in form.changed_data:        # Radmir: bigger class -> people from the queue
+            from .services import promote_waitlist
+            promote_waitlist(obj.pk)
 
 
 class BookingForm(forms.ModelForm):
@@ -135,3 +141,15 @@ class GymUserAdmin(UserAdmin):
     @admin.display(description="role", ordering="profile__role")
     def role(self, obj):
         return getattr(getattr(obj, "profile", None), "role", "-")
+
+
+@admin.register(WaitlistEntry)
+class WaitlistAdmin(admin.ModelAdmin):
+    list_display = ("session", "user", "status", "created_at", "changed_at")
+    list_filter = ("status", "session__class_name")
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ("user", "kind", "text", "created_at", "read_at")
+    list_filter = ("kind",)

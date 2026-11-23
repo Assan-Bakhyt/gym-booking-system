@@ -1,5 +1,13 @@
 {% extends "booking/base.html" %}{% block title %}My bookings · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
 <div class="between" style="align-items:flex-end"><h1 class="display">My bookings</h1><a class="btn ghost" href="{% url 'schedule' %}">All classes</a></div>
+{% if queue %}<section class="stack"><h2 class="h2">Waiting list</h2>
+{% for e in queue %}<article class="cls">
+<div class="when"><span class="tag">{{ e.session.start_time|date:"D d.m" }}</span><div class="num">{{ e.session.start_time|date:"H:i" }}</div></div>
+<div class="what"><h3>{{ e.session.class_name }}</h3><p class="mute">{{ e.session.trainer }} · {{ e.session.room }}</p></div>
+<div class="seats"><span class="pill wait">#{{ e.position }} in queue</span></div>
+<div class="act"><form method="post" action="{% url 'waitlist_leave' e.id %}">{% csrf_token %}<button class="btn ghost">Leave queue</button></form></div>
+</article>{% endfor %}
+<p class="mute">If somebody cancels, the first in the queue is booked automatically and gets a notification. The queue closes 2 hours before the class.</p></section>{% endif %}
 <section>{% for b in bookings %}<article class="cls">
 <div class="when"><span class="tag">{{ b.session.start_time|date:"D d.m" }}</span><div class="num">{{ b.session.start_time|date:"H:i" }}</div></div>
 <div class="what"><h3>{{ b.session.class_name }}</h3><p class="mute">{{ b.session.trainer }} · {{ b.session.room }}</p></div>

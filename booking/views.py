@@ -13,11 +13,12 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .i18n import RU
-from .models import Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
+from .models import (Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Notification, Payment,
+                     Trainer, WaitlistEntry)
 from .security import MAX_FAILS, WARN_FROM, attempts_left, client_ip, lock_seconds
 from .services import (STAFF_ROLES, BookingError, activate_cash, active_membership, book_class, buy_membership,
-                       cancel_booking, check_in, close_finished_classes, create_staff, delete_account, find_member, get_role, mark_attendance,
-                       register_member, reset_staff_password, set_staff_active)
+                       cancel_booking, check_in, close_finished_classes, create_staff, delete_account, find_member, get_role,
+                       join_waitlist, leave_waitlist, mark_attendance, register_member, reset_staff_password, set_staff_active)
 
 HOME = {"member": "pass", "trainer": "trainer", "reception": "desk", "admin": "report"}
 
@@ -69,12 +70,20 @@ def schedule(request):
         sessions = sessions.filter(in_class)
         found_trainers = Trainer.objects.filter(in_trainer)
         found_plans = MembershipPlan.objects.filter(in_plan, is_active=True)
+    sessions = list(sessions)
     for s in sessions:
         s.pct = min(100, round(100 * s.taken / s.capacity))
         s.full = s.taken >= s.capacity
-    my_ids = set()
+    my_ids, my_queue = set(), {}
     if request.user.is_authenticated:
         my_ids = set(request.user.bookings.filter(status="booked").values_list("session_id", flat=True))
+        my_queue = {e.session_id: e for e in request.user.waitlist.filter(status="waiting")}
+    waiting = dict(WaitlistEntry.objects.filter(status="waiting").values("session_id")
+                   .annotate(n=Count("id")).values_list("session_id", "n"))
+    for s in sessions:                       # Radmir (week 13): waiting list on a full class
+        s.waiting = waiting.get(s.id, 0)
+        s.queue = my_queue.get(s.id)
+        s.queue_open = s.start_time - timezone.now() >= timedelta(hours=2)
     return render(request, "booking/schedule.html", {
         "sessions": sessions, "my_ids": my_ids, "q": q, "found_trainers": found_trainers, "found_plans": found_plans,
         "plans": MembershipPlan.objects.filter(is_active=True).order_by("price")})
@@ -142,7 +151,41 @@ def book_view(request, session_id):
             messages.error(request, e.message)
             if e.code == "NO_ACTIVE_MEMBERSHIP":
                 return redirect("plans")
+            if e.code == "CLASS_FULL":
+                messages.info(request, "You can join the waiting list. If somebody cancels, you are booked automatically.")
     return redirect("schedule")
+
+
+# ---------------------------------------------------------------- Radmir (week 13): waiting list, notifications
+@login_required
+def waitlist_join_view(request, session_id):
+    if request.method == "POST":
+        try:
+            e = join_waitlist(request.user, session_id)
+            messages.success(request, f"You are number {e.position()} in the waiting list. We will notify you.")
+        except BookingError as e:
+            messages.error(request, e.message)
+            if e.code == "NO_ACTIVE_MEMBERSHIP":
+                return redirect("plans")
+    return redirect(request.POST.get("back") or "schedule")
+
+
+@login_required
+def waitlist_leave_view(request, entry_id):
+    if request.method == "POST":
+        try:
+            leave_waitlist(request.user, entry_id)
+            messages.success(request, "You left the waiting list.")
+        except BookingError as e:
+            messages.error(request, e.message)
+    return redirect(request.POST.get("back") or "my_bookings")
+
+
+@login_required
+def notifications_view(request):
+    items = list(request.user.notifications.all()[:50])
+    request.user.notifications.filter(read_at__isnull=True).update(read_at=timezone.now())   # opened = read
+    return render(request, "booking/notifications.html", {"items": items})
 
 
 @login_required
@@ -158,9 +201,11 @@ def cancel_view(request, booking_id):
 
 @login_required
 def my_bookings(request):
+    queue = list(request.user.waitlist.filter(status="waiting", session__start_time__gt=timezone.now())
+                 .select_related("session", "session__trainer"))
     return render(request, "booking/my_bookings.html", {
         "bookings": request.user.bookings.select_related("session", "session__trainer").order_by("-session__start_time"),
-    })
+        "queue": queue})
 
 
 # ---------------------------------------------------------------- membership: plans, checkout

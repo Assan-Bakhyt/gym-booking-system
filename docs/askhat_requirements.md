@@ -1,10 +1,10 @@
-# Requirements · Gym Booking System (QUAT gym) · Askhat · updated in week 12
+# Requirements · Gym Booking System (QUAT gym) · Askhat · updated in week 13
 
 ## Problem
 A gym sells memberships and runs group classes with a limited number of places. Without a system the administrator keeps lists by hand: people come without a paid membership, classes get overbooked, nobody knows who did not come.
 
 ## Actors
-Guest, Member, Trainer, Front desk, Admin. Diagram: `use_case_diagram.svg`.
+Guest, Member, Trainer, Front desk (cashier), Manager / Admin, AI service (external). Diagram: `use_case_diagram.svg`.
 
 ## Functional requirements
 The test column is the name of the automated test in `booking/tests.py` (it contains the same ID).
@@ -26,12 +26,18 @@ The test column is the name of the automated test in `booking/tests.py` (it cont
 | FR-13 | Gym entry by barcode | One counted visit per day; plans with a visits limit; no membership or 0 visits: rejected | Ruslan | Done | ruslan_FR13 (3 tests) |
 | FR-14 | Roles | member, trainer, front desk, admin; wrong role gets 403; trainer marks only own classes | Bakhyt | Done | bakhyt_FR14 (2 tests) |
 | FR-15 | Pages of the main process | Register -> choose plan -> pay -> pass with barcode; front desk flow; all pages open | Radmir | Done | radmir_FR15 (3 tests) |
-| FR-16 | Two languages | EN / RU switch, full Russian interface, search with Russian words | Askhat | Done | askhat_FR16 (3 tests) |
+| FR-16 | Four languages | EN / RU / KZ / ZH switch, every page fully translated, search with words of any language | Askhat | Done (KZ, ZH in week 13) | askhat_FR16 (6 tests) |
 | FR-17 | Member deletes the account | Account closed, future bookings cancelled, history stays | Ruslan | Done | ruslan_FR17 |
 | FR-18 | Search | One field finds classes, trainers and plans | Ruslan / Radmir | Done | askhat_FR16 search, radmir_FR15 pages |
-| FR-19 | Statistics dashboard for the member | Visits by week, classes attended, weight progress | Radmir | Week 13 | not yet |
-| FR-20 | Mobile app (PWA) | Installs on a phone, schedule works offline | Radmir | Week 13 | not yet |
-| FR-21 | Workout advice by goal | Exercises selected from goal, height, weight | Radmir | Week 14 | not yet |
+| FR-19 | Statistics for the member and the manager | Member: activity calendar, month numbers, attendance rate, 12 week chart, weight history. Manager: visits per day, busiest hours, fill and show rate, revenue and refunds | Nizhat | Done | nizhat_FR19 (4 tests) |
+| FR-20 | Mobile app (PWA) | Installs on a phone, opens full screen, the pass with the barcode works offline; bottom tab bar | Radmir | Done | radmir_FR20 (2 tests) |
+| FR-21 | Workout advice by goal (AI) | Plan of 3 days only from the research table; beginner without barbell; AI answer optional, 3 per day, saved | Radmir, Askhat | Done | radmir_FR21 (3 tests) |
+| FR-22 | Limited password attempts | 5 wrong passwords in a row lock the email for 5 minutes; 30 from one IP in 15 minutes lock the IP; admin can unlock | Bakhyt | Done | bakhyt_FR22 (3 tests) |
+| FR-23 | Staff accounts | Manager creates trainer / cashier / manager; temporary password shown once; must be changed at first login; block / unblock | Ruslan | Done | ruslan_FR23 (4 tests) |
+| FR-24 | Attendance by the pass scan | Scan = class within 2 hours is attended; class ended without a scan = no-show; trainer can change; source is saved | Ruslan | Done | ruslan_FR24 (3 tests) |
+| FR-25 | Waiting list | Full class: join the queue (until 2 hours before); a cancel books the first in the queue automatically + notification; members without a membership are skipped | Radmir | Done | radmir_FR25 (4 tests) |
+| FR-26 | Cancelled payment | Cash reservation can be cancelled; paid membership refunded within 3 days if not used; future bookings cancelled | Radmir | Done | radmir_FR26 (3 tests) |
+| FR-27 | Gamification | +1 flame per gym day, +1 per class, +2 weekly goal (3 days); streak in weeks; levels; monthly rating men / women | Bakhyt | Done | bakhyt_FR27 (4 tests) |
 
 ## Non-functional requirements
 | ID | Requirement |
@@ -39,7 +45,9 @@ The test column is the name of the automated test in `booking/tests.py` (it cont
 | NFR-01 Security | Passwords hashed (PBKDF2-SHA256 with salt); CSRF token in every form; pages checked by role |
 | NFR-02 Integrity | Booking, payment and entry rules run inside database transactions; unique constraints in the database |
 | NFR-03 Usability | Every error is a human message in the chosen language; works on a phone screen |
-| NFR-04 Testability | 28 automated tests, one click run |
+| NFR-04 Testability | 61 automated tests, one click run, about 2 seconds |
+| NFR-05 Availability | Public HTTPS server (Oracle Cloud), restarts by itself (systemd), nightly database copy; the pass works offline |
+| NFR-06 Privacy | The rating shows only first name + first letter of the last name; secret keys only in .env on the server |
 
 ## Business rules
 1. One active membership per member at a time.
@@ -47,3 +55,7 @@ The test column is the name of the automated test in `booking/tests.py` (it cont
 3. A plan with a visits limit stops gym entry and class booking at 0 visits left.
 4. Cancellation of a class closes 2 hours before the start.
 5. Nothing with money or attendance is deleted: statuses change, history stays.
+6. The waiting list is first come, first served and closes together with cancellation (2 hours before the class).
+7. Money back only within 3 days after the payment and only if the membership was not used.
+8. One flame per gym day, like one counted visit per day.
+9. A staff password made by the manager is temporary and must be changed at the first login.

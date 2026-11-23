@@ -1,0 +1,16 @@
+# systemd service: keeps the Django app (gunicorn) running and restarts it after a crash or a reboot
+# installed by deploy/install.sh (__APP__ = folder with manage.py, __VENV__ = python environment)
+[Unit]
+Description=QUAT gym (Gym Booking System, Django + gunicorn)
+After=network.target
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=__APP__
+EnvironmentFile=__APP__/.env
+ExecStart=__VENV__/bin/gunicorn gym.wsgi:application --workers 3 --bind 127.0.0.1:8000 --access-logfile -
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

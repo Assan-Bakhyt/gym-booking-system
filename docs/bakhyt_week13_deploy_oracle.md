@@ -14,7 +14,7 @@ Our frontend is Django templates + CSS + JS, rendered by the same Django backend
 ## Files
 | File | What |
 |---|---|
-| `requirements.txt` | Django 6, gunicorn |
+| `requirements.txt` | Django 5.2+, gunicorn |
 | `deploy/install.sh` | first install on Ubuntu 24.04: packages, opens ports 80/443 in iptables (Oracle images block them), venv, `.env` with a random secret key, migrate, collectstatic, demo data, systemd, nginx, cron |
 | `deploy/update.sh` | after new commits: git pull, pip, migrate, collectstatic, restart |
 | `deploy/gym.service` | systemd: starts gunicorn, restarts after a crash or reboot |

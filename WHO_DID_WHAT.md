@@ -1,4 +1,4 @@
-# Who did what · gym_django · Week 12
+# Who did what · gym_django · Weeks 12-13
 
 Standard Django layout: `gym/` = project settings, `booking/` = our app. Search the function name in the file.
 
@@ -43,3 +43,14 @@ Standard Django layout: `gym/` = project settings, `booking/` = our app. Search 
 | `docs/use_case_diagram.svg` | use-case diagram: 5 actors, 15 use cases |
 | `docs/askhat_week12_usecases_tests_languages.md` | FR-12..FR-17, 5 manual test cases with results |
 | `booking/i18n.py` | Russian texts of the interface (dictionary `RU`); EN / RU switch |
+
+
+---
+# Week 13
+| Member | Files | Explanation |
+|---|---|---|
+| Radmir | `services.py`: `join_waitlist()`, `promote_waitlist()`, `cancel_membership()`, `refund_info()`; models `WaitlistEntry`, `Notification`, `AiAdvice`; `ai_coach.py`; all templates of the new design (`home`, `pass`, `flames`, `profile`, `notifications`, `offline`, `workouts`); `app.css` (Liquid Glass); PWA: `views.manifest_view`, `service_worker_view`, `static/booking/sw.js`, `static/booking/icons/`; `seed.py` history | `docs/radmir_week13_waitlist.md`, `..._payment_cancel.md`, `..._app_design_pwa.md`, `..._ai_coach.md` |
+| Bakhyt | `security.py` (LockoutBackend, signals), model `LoginAttempt`; `gamification.py`, model `FlameEvent`, command `rebuild_flames`; `settings.py` (env), `requirements.txt`, `deploy/` | `docs/bakhyt_week13_login_limit.md`, `..._gamification.md`, `..._deploy_oracle.md` |
+| Ruslan | `services.py`: `create_staff()`, `set_staff_active()`, `reset_staff_password()`, `mark_by_scan()`, `close_finished_classes()`; `middleware.py`; `views.staff_view`, `staff_action`, `password_change_view`; `templates/staff.html`, `password_change.html`; `admin.py` (user admin with role); command `close_classes`; `Booking.attendance_source` | `docs/ruslan_week13_staff_accounts.md`, `..._attendance_by_scan.md` |
+| Askhat | `i18n_kk.py`, `i18n_zh.py`, engine for 4 languages in `i18n.py`; `docs/ai_research/AI_Research_Exercises.xlsx`, `data/exercises.json`; `ai_prompts.py` | `docs/askhat_week13_languages.md`, `..._ai_research.md`, `..._prompt_engineering.md` |
+| Nizhat | `stats.py`, model `WeightLog`, `templates/report.html` (dashboard), tests FR-18..FR-26 checked, test report | `docs/nizhat_week13_statistics.md`, `docs/nizhat_week13_test_report.md` |

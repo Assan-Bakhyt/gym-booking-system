@@ -1,11 +1,24 @@
 {% extends "booking/base.html" %}{% block title %}Workouts · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
-<h1 class="display">Workouts</h1>
+<h1 class="display mid">Workouts</h1>
 <div class="grid g3">
-<div class="kpi"><span class="tag">Your goal</span><div class="num" style="font-size:34px;text-transform:uppercase">{{ profile.get_goal_display|default:"Not set" }}</div></div>
-<div class="kpi"><span class="tag">Height</span><div class="num" style="font-size:34px">{% if profile.height_cm %}{{ profile.height_cm }} cm{% else %}Not set{% endif %}</div></div>
-<div class="kpi"><span class="tag">Weight</span><div class="num" style="font-size:34px">{% if profile.weight_kg %}{{ profile.weight_kg }} kg{% else %}Not set{% endif %}</div></div>
-</div>
-<div class="soon"><span class="tag">In development · week 14</span><h2 class="h2">Exercises for your goal</h2>
-<p class="mute">A selection of exercises and training advice built from your goal, height and weight will appear here.</p>
-<a class="btn ghost" style="align-self:flex-start" href="{% url 'profile' %}">Update my data</a></div>
+<div class="kpi"><span class="tag">Your goal</span><div class="num" style="font-size:30px;text-transform:uppercase">{{ profile.get_goal_display|default:"Not set" }}</div></div>
+<div class="kpi"><span class="tag">Height</span><div class="num" style="font-size:30px">{% if profile.height_cm %}{{ profile.height_cm }} cm{% else %}Not set{% endif %}</div></div>
+<div class="kpi"><span class="tag">Weight</span><div class="num" style="font-size:30px">{% if profile.weight_kg %}{{ profile.weight_kg }} kg{% else %}Not set{% endif %}</div></div></div>
+{% if not profile.goal %}<div class="card dash"><p>Set your goal in the profile: the plan below is for "Stay fit" now.</p><a class="btn ghost" style="align-self:flex-start" href="{% url 'profile' %}?tab=edit">Update my data</a></div>{% endif %}
+
+{% if plan %}<section class="stack"><div class="between"><h2 class="h2">Your week</h2>
+<span class="pill {% if plan.beginner %}wait{% else %}on{% endif %}">{% if plan.beginner %}beginner plan{% else %}full plan{% endif %}</span></div>
+<p class="mute">{% if plan.beginner %}Fewer than 4 gym days in 30 days: machines, dumbbells and bodyweight first.{% else %}Best exercises for your goal from our research table (tier 4-5 first).{% endif %}</p>
+<div class="grid g3">{% for d in plan.days %}<article class="card" id="{{ d.key }}"><span class="tag">Day {{ forloop.counter }}</span><h3 style="font-size:34px">{{ d.title }}</h3>
+<div class="list">{% for e in d.items %}<div class="stack gap8"><div class="between"><strong>{{ e.name }}</strong><span class="red" aria-label="tier {{ e.tier }} of 5">{% for i in "12345" %}{% if forloop.counter <= e.tier %}★{% else %}☆{% endif %}{% endfor %}</span></div><span class="mute mono" style="font-size:13px">{{ e.sets }}</span></div>{% endfor %}</div></article>{% endfor %}</div></section>
+
+<section class="card glass"><div class="between"><span class="tag">AI · QUAT Coach</span>{% if ai_on %}<span class="mono">{{ ai_left }}/3 today</span>{% endif %}</div>
+{% if advice %}<div style="white-space:pre-line">{{ advice.text }}</div><span class="mute" style="font-size:13px">{{ advice.created_at|date:"d.m H:i" }}</span>{% endif %}
+{% if ai_on %}<form method="post">{% csrf_token %}<button class="btn" {% if not ai_left %}disabled{% endif %}>{% if advice %}Ask again{% else %}Ask QUAT Coach{% endif %}</button></form>
+<p class="mute" style="font-size:14px">The coach sees your goal, height, weight, visits and streak and chooses only from our exercise list. It is not medical advice.</p>
+{% else %}<p class="mute">AI is not connected on this server yet. The plan above is built from the exercise research without AI.</p>{% endif %}</section>
+
+<section class="stack"><h2 class="h2">Top exercises for your goal</h2>
+<div class="scroll"><table><tr><th>Exercise</th><th>Group</th><th>Rating</th></tr>
+{% for e in top %}<tr><td><strong>{{ e.name }}</strong></td><td>{{ e.group }}</td><td class="red">{% for i in "12345" %}{% if forloop.counter <= e.tier %}★{% else %}☆{% endif %}{% endfor %}</td></tr>{% endfor %}</table></div></section>{% endif %}
 </div>{% endblock %}

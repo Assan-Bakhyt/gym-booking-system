@@ -226,6 +226,22 @@ RU = {
     "Change password": "Сменить пароль", "Level": "Уровень", "Start training today!": "Начни тренировки сегодня!",
     "Everything starts with the first visit.": "Всё начинается с первого визита.", "Goal not set": "Цель не указана",
     "Open my pass": "Открыть пропуск", "All classes": "Все занятия",
+    # week 13 · Radmir: AI coach
+    "Your week": "Твоя неделя", "beginner plan": "план для новичка", "full plan": "полный план",
+    "Fewer than 4 gym days in 30 days: machines, dumbbells and bodyweight first.":
+        "Меньше 4 дней в зале за 30 дней: сначала тренажёры, гантели и свой вес.",
+    "Best exercises for your goal from our research table (tier 4-5 first).":
+        "Лучшие упражнения под твою цель из нашей таблицы исследования (сначала с оценкой 4-5).",
+    "AI · QUAT Coach": "ИИ · QUAT Coach", "Ask again": "Спросить ещё раз", "Ask QUAT Coach": "Спросить QUAT Coach",
+    "The coach sees your goal, height, weight, visits and streak and chooses only from our exercise list. It is not medical advice.":
+        "Тренер видит твою цель, рост, вес, посещения и стрик и выбирает только из нашего списка упражнений. Это не медицинский совет.",
+    "AI is not connected on this server yet. The plan above is built from the exercise research without AI.":
+        "ИИ на этом сервере пока не подключён. План выше составлен по таблице упражнений без ИИ.",
+    "Top exercises for your goal": "Лучшие упражнения под твою цель", "Exercise": "Упражнение", "Group": "Группа",
+    "legs": "ноги", "push": "жим", "pull": "тяга", "core": "кор", "cardio": "кардио", "full": "всё тело",
+    "QUAT Coach answered.": "QUAT Coach ответил.", "AI is not connected on this server": "ИИ на сервере не подключён",
+    "Daily limit reached": "Дневной лимит исчерпан", "AI is not available now": "ИИ сейчас недоступен",
+    "Set your goal in the profile: the plan below is for \"Stay fit\" now.": "Укажи цель в профиле: сейчас план ниже для «Поддерживать форму».",
     # week 13 · Nizhat: dashboard
     "Revenue this month": "Выручка за месяц", "End in 7 days": "Заканчиваются за 7 дней", "members to call": "кому позвонить",
     "Gym visits per day": "Посещения зала по дням", "14 days": "14 дней", "Busiest hours": "Загруженные часы",
@@ -270,7 +286,12 @@ RULES = [(re.compile(p), t) for p, t in [
     (r"^(\d+) women and (\d+) men with the most flames of the month$", "{0} девушек и {1} мужчин с наибольшим числом огоньков за месяц"),
     (r"^Places 1-(\d+) get a free month at the end of the season\. Only the first name is shown\.$",
      "Места 1-{0} получают бесплатный месяц в конце сезона. Показывается только имя."),
-    (r"^(\d+) this month$", "{0} в этом месяце"), (r"^(\d+) new this month$", "новых за месяц: {0}"),
+    (r"^(\d+) this month$", "{0} в этом месяце"), (r"^Day (\d)$", "День {0}"), (r"^tier (\d) of 5$", "оценка {0} из 5"),
+    (r"^([\d.]+) cm$", "{0} см"), (r"^([\d.]+) kg$", "{0} кг"), (r"^(\d)/3 today$", "{0}/3 сегодня"),
+    (r"^(\d+ x [\d-]+), rest (.+)$", "{0}, отдых {1}"),
+    (r"^(\d+) min, intervals 30 s hard / 60 s easy$", "{0} мин, интервалы 30 с быстро / 60 с легко"),
+    (r"^(\d+-\d+) min, intervals 30 s hard / 60 s easy$", "{0} мин, интервалы 30 с быстро / 60 с легко"),
+    (r"^(\d+) min easy, as warm-up$", "{0} мин легко, как разминка"), (r"^(\d+) min steady$", "{0} мин в ровном темпе"), (r"^(\d+) new this month$", "новых за месяц: {0}"),
     (r"^(\d+) in 14 days$", "{0} за 14 дней"), (r"^refunds (.+)$", "возвраты {0}"), (r"^this week (\d+)/(\d+)$", "эта неделя {0}/{1}"),
     (r"^(\d+) no-shows$", "неявок: {0}"), (r"^(\d+) flames$", "огоньков: {0}"), (r"^next level at (\d+)$", "следующий уровень с {0}"), (r"^weeks with (\d+) gym days$", "недель с {0} днями в зале"),
     (r"^\+2 flames at (\d+) days$", "+2 огонька за {0} дня"),

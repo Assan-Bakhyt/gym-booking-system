@@ -241,6 +241,20 @@ class WeightLog(models.Model):
         constraints = [models.UniqueConstraint(fields=["user", "day"], name="uq_one_weight_per_day")]
 
 
+class AiAdvice(models.Model):
+    """Radmir (week 13): answers of the AI coach. Saved so the page does not call the API again on every
+    visit and so we can check what the AI said (quality, safety). Limit: 3 new answers per member per day."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ai_advice")
+    lang = models.CharField(max_length=2)
+    goal = models.CharField(max_length=20, blank=True)
+    text = models.TextField()
+    model_name = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
 class LoginAttempt(models.Model):
     """Bakhyt (week 13): every login try, for the brute force limit (booking/security.py)."""
     username = models.CharField(max_length=150, db_index=True)       # email that was typed

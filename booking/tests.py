@@ -617,3 +617,55 @@ class GymTests(TestCase):
         self.assertContains(r, "Season winners")
         self.client.get("/lang/ru/")
         self.assertContains(self.client.get("/report/"), "Заполняемость")
+
+    # ---------------- Radmir + Askhat: AI coach (FR21)
+    def test_radmir_FR21_plan_from_research_table(self):
+        from . import ai_coach
+        from .ai_prompts import load_exercises
+        ids = {e["name"]["en"]: e for e in load_exercises()["exercises"]}
+        p = self.m[0].profile
+        p.goal = "muscle"; p.save()
+        plan = ai_coach.build_plan(p, "en", visits=10)
+        self.assertEqual([d["key"] for d in plan["days"]], ["push", "pull", "legs"])
+        names = [e["name"] for d in plan["days"] for e in d["items"]]
+        self.assertEqual(len(names), len(set(names)))                     # no exercise twice
+        self.assertTrue(all(n in ids for n in names))                     # only from the table
+        self.assertIn("Barbell bench press", names)
+        beginner = ai_coach.build_plan(p, "ru", visits=0)
+        self.assertTrue(beginner["beginner"])
+        self.assertFalse(any(ids_ru["equipment"] == "barbell" for ids_ru in load_exercises()["exercises"]
+                             if ids_ru["name"]["ru"] in [e["name"] for d in beginner["days"] for e in d["items"]]))
+        p.goal = "lose"; p.save()
+        lose = ai_coach.build_plan(p, "en", visits=10)
+        self.assertTrue(all(d["items"][-1]["group"] == "cardio" for d in lose["days"]))
+
+    def test_radmir_FR21_ai_answer_saved_and_limited(self):
+        import json
+        import os
+        from unittest import mock
+        from . import ai_coach
+        os.environ["ANTHROPIC_API_KEY"] = "test-key"
+        try:
+            class Fake:
+                def __enter__(self): return self
+                def __exit__(self, *a): return False
+                def read(self): return json.dumps({"content": [{"type": "text", "text": "Day 1: Push-ups 3 x 12"}]}).encode()
+            with mock.patch("urllib.request.urlopen", return_value=Fake()) as call:
+                self.client.login(username="m1@gym.kz", password="gym12345")
+                for i in range(3):
+                    self.client.post("/workouts/")
+                r = self.client.post("/workouts/", follow=True)
+                self.assertContains(r, "Daily limit reached")
+                self.assertEqual(call.call_count, 3)
+                sent = json.loads(call.call_args[0][0].data)
+                self.assertIn("Use ONLY exercises from the EXERCISES list", sent["system"])
+            self.assertEqual(self.m[0].ai_advice.count(), 3)
+            self.assertContains(self.client.get("/workouts/"), "Day 1: Push-ups")
+        finally:
+            del os.environ["ANTHROPIC_API_KEY"]
+
+    def test_radmir_FR21_without_key_plan_still_shown(self):
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        r = self.client.get("/workouts/")
+        self.assertContains(r, "AI is not connected on this server yet")
+        self.assertContains(r, 'id="push"')

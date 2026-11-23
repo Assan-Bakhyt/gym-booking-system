@@ -10,7 +10,7 @@ admin.site.site_title = "QUAT gym admin"
 admin.site.index_title = "Tables of the Gym Booking System"
 admin.site.site_url = "/staff/"
 
-from .models import WeightLog, FlameEvent, LoginAttempt, Notification, WaitlistEntry, Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
+from .models import AiAdvice, WeightLog, FlameEvent, LoginAttempt, Notification, WaitlistEntry, Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
 
 
 @admin.register(MembershipPlan)
@@ -168,3 +168,11 @@ class FlameAdmin(admin.ModelAdmin):
 class WeightAdmin(admin.ModelAdmin):
     list_display = ("user", "day", "weight_kg")
     search_fields = ("user__username",)
+
+
+@admin.register(AiAdvice)
+class AiAdviceAdmin(admin.ModelAdmin):
+    """Radmir: what the AI coach answered (to check quality and safety)."""
+    list_display = ("user", "lang", "goal", "model_name", "created_at")
+    list_filter = ("lang", "goal")
+    readonly_fields = ("user", "lang", "goal", "text", "model_name", "created_at")

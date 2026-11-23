@@ -376,7 +376,23 @@ def trainers_view(request):
 
 @login_required
 def workouts_view(request):
-    return render(request, "booking/workouts.html", {"profile": getattr(request.user, "profile", None)})
+    """Radmir (week 13): plan for the goal from Askhat's exercise research + optional AI coach."""
+    from . import ai_coach
+    profile = getattr(request.user, "profile", None)
+    lang = request.session.get("lang", "en")
+    if request.method == "POST" and profile:
+        try:
+            ai_coach.ask_ai(request.user, lang, gamification.streak(request.user))
+            messages.success(request, "QUAT Coach answered.")
+        except RuntimeError as e:
+            messages.error(request, str(e))
+        return redirect("workouts")
+    ctx = {"profile": profile}
+    if profile:
+        ctx.update({"plan": ai_coach.build_plan(profile, lang), "top": ai_coach.top_exercises(profile.goal, lang),
+                    "advice": request.user.ai_advice.first(), "ai_on": ai_coach.ai_enabled(),
+                    "ai_left": max(ai_coach.DAILY_LIMIT - ai_coach.answers_today(request.user), 0)})
+    return render(request, "booking/workouts.html", ctx)
 
 
 # ---------------------------------------------------------------- trainer: own classes, attendance

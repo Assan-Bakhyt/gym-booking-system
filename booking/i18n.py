@@ -190,7 +190,42 @@ RU = {
     "This is not your membership": "Это не твой абонемент", "refunded": "возвращено",
     # week 13 · Bakhyt: gamification
     "Flames": "Огоньки", "Streak": "Стрик", "This week": "Эта неделя",
-    "Start": "Старт", "Bronze": "Бронза", "Silver": "Серебро", "Gold": "Золото", "Black": "Блэк", "You are not in this waiting list": "Тебя нет в этом листе ожидания",
+    "Start": "Старт", "Bronze": "Бронза", "Silver": "Серебро", "Gold": "Золото", "Black": "Блэк",
+    # week 13 · Radmir: new app design (home, pass, flames, profile), PWA
+    "Home": "Главная", "Flames": "Огоньки", "Season": "Сезон", "Details": "Подробнее",
+    "Collect flames for every gym day, keep the weekly streak and fight for a free month.":
+        "Собирай огоньки за каждый день в зале, держи недельный стрик и борись за бесплатный месяц.",
+    "Workouts for your goal": "Тренировки под твою цель", "Push": "Жим", "Pull": "Тяга", "Legs": "Ноги",
+    "Chest, shoulders, triceps": "Грудь, плечи, трицепс", "Back, biceps": "Спина, бицепс", "Legs and glutes": "Ноги и ягодицы",
+    "Maybe today?": "Может, сегодня?", "App": "Приложение", "Install QUAT on the home screen": "Установи QUAT на главный экран", "Install": "Установить",
+    "iPhone: Share → Add to Home Screen. Android: the button installs it.":
+        "iPhone: Поделиться → На экран «Домой». Android: установка по кнопке.",
+    "Quick actions": "Быстрые действия", "No membership": "Нет абонемента", "Almaty": "Алматы", "Start today": "Начни сегодня",
+    "One membership: gym + group classes from": "Один абонемент: зал + групповые занятия от",
+    "Entry by barcode from the app": "Вход по штрихкоду из приложения", "All your progress in the app": "Весь твой прогресс в приложении",
+    "show your barcode at the front desk": "покажи штрихкод на ресепшене", "Plans": "Абонементы",
+    "From the first to the last day of the month collect flames and climb the rating.":
+        "С первого по последний день месяца собирай огоньки и поднимайся в рейтинге.",
+    "This month": "В этом месяце", "Place": "Место", "How to get flames": "Как получить огоньки",
+    "Come to the gym": "Ходи в зал", "Every gym day: 1 flame": "За каждый день в зале: 1 огонёк",
+    "Go to group classes": "Ходи на групповые", "Every class attended: 1 more flame": "За каждое посещённое занятие: ещё 1 огонёк",
+    "Reach the weekly goal": "Выполни недельную цель", "Fight for a free month": "Борись за бесплатный месяц",
+    "Rating": "Рейтинг", "Women": "Женщины", "Men": "Мужчины", "you": "ты",
+    "Nobody has flames this month yet. Be the first!": "В этом месяце огоньков ещё ни у кого нет. Будь первым!",
+    "Offline": "Нет сети", "No internet": "Нет интернета",
+    "The pages you opened before (and your pass with the barcode) still work. Booking and payment need the internet.":
+        "Страницы, которые ты уже открывал (и пропуск со штрихкодом), работают. Для записи и оплаты нужен интернет.",
+    "The administrator scans the barcode. One visit is counted per day: leave and come back freely.":
+        "Администратор сканирует штрихкод. Посещение считается один раз в день: выходи и возвращайся свободно.",
+    "Close": "Закрыть", "My profile": "Мой профиль", "My membership": "Мой абонемент", "Edit profile": "Изменить профиль",
+    "Activity": "Активность", "Mon": "Пн", "Tue": "Вт", "Wed": "Ср", "Thu": "Чт", "Fri": "Пт", "Sat": "Сб", "Sun": "Вс",
+    "gym day": "день в зале", "• class": "• занятие", "Visits": "Посещения", "Classes": "Занятия", "Workouts": "Тренировки",
+    "Gym days per week": "Дней в зале в неделю", "12 weeks": "12 недель",
+    "Add your weight in the profile to see the progress.": "Добавь вес в профиле, чтобы видеть прогресс.",
+    "Settings": "Настройки", "Previous month": "Прошлый месяц", "Next month": "Следующий месяц",
+    "Change password": "Сменить пароль", "Level": "Уровень", "Start training today!": "Начни тренировки сегодня!",
+    "Everything starts with the first visit.": "Всё начинается с первого визита.", "Goal not set": "Цель не указана",
+    "Open my pass": "Открыть пропуск", "All classes": "Все занятия", "You are not in this waiting list": "Тебя нет в этом листе ожидания",
 }
 
 # texts with a changing part: {0}, {1} are the parts, each part is translated too
@@ -216,7 +251,15 @@ RULES = [(re.compile(p), t) for p, t in [
     (r"^Account of (.+) is closed\.$", "Аккаунт {0} закрыт."),
     (r"^Too many wrong passwords\. Try again in (\S+)$", "Слишком много неверных паролей. Попробуй снова через {0}"),
     (r"^(.+): (active|blocked)$", "{0}: {1}"),
-    (r"^level (.+)$", "уровень {0}"), (r"^weeks with (\d+) gym days$", "недель с {0} днями в зале"),
+    (r"^level ([^·]+)$", "уровень {0}"), (r"^Level ([^·]+)$", "Уровень {0}"),
+    (r"^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$", "{0} {1}"),
+    (r"^(\d+) of (\d+) flames to the next level$", "{0} из {1} огоньков до следующего уровня"),
+    (r"^(\d+) gym days in one week: 2 flames and \+1 week to the streak$", "{0} дня в зале за неделю: 2 огонька и +1 неделя к стрику"),
+    (r"^(\d+) women and (\d+) men with the most flames of the month$", "{0} девушек и {1} мужчин с наибольшим числом огоньков за месяц"),
+    (r"^Places 1-(\d+) get a free month at the end of the season\. Only the first name is shown\.$",
+     "Места 1-{0} получают бесплатный месяц в конце сезона. Показывается только имя."),
+    (r"^(\d+) this month$", "{0} в этом месяце"), (r"^this week (\d+)/(\d+)$", "эта неделя {0}/{1}"),
+    (r"^(\d+) no-shows$", "неявок: {0}"), (r"^(\d+) flames$", "огоньков: {0}"), (r"^next level at (\d+)$", "следующий уровень с {0}"), (r"^weeks with (\d+) gym days$", "недель с {0} днями в зале"),
     (r"^\+2 flames at (\d+) days$", "+2 огонька за {0} дня"),
     (r"^Refund of (\d+) KZT for (.+) is sent to the same card or Kaspi\.$", "Возврат {0} ₸ за «{1}» отправлен на ту же карту или Kaspi."),
     (r"^Reservation of (.+) is cancelled\.$", "Бронь абонемента «{0}» отменена."),
@@ -227,6 +270,11 @@ RULES = [(re.compile(p), t) for p, t in [
     (r"^A place in (.+) became free, but you have no active membership\.$", "В {0} освободилось место, но у тебя нет активного абонемента."),
     (r"^Attempts left before a 5 minute pause: (\d+)$", "Осталось попыток до паузы 5 минут: {0}"),
 ]]
+
+MONTHS_RU = {"January": "Январь", "February": "Февраль", "March": "Март", "April": "Апрель", "May": "Май", "June": "Июнь",
+             "July": "Июль", "August": "Август", "September": "Сентябрь", "October": "Октябрь", "November": "Ноябрь",
+             "December": "Декабрь"}
+RU.update(MONTHS_RU)
 
 DAYS = {"Monday": "Понедельник", "Tuesday": "Вторник", "Wednesday": "Среда", "Thursday": "Четверг", "Friday": "Пятница",
         "Saturday": "Суббота", "Sunday": "Воскресенье", "Mon": "Пн", "Tue": "Вт", "Wed": "Ср", "Thu": "Чт", "Fri": "Пт",

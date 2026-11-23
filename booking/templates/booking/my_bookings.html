@@ -1,5 +1,6 @@
 {% extends "booking/base.html" %}{% block title %}My bookings · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
-<div class="between" style="align-items:flex-end"><h1 class="display">My bookings</h1><a class="btn ghost" href="{% url 'schedule' %}">All classes</a></div>
+<nav class="seg"><a href="{% url 'schedule' %}">All classes</a><a href="{% url 'my_bookings' %}" class="on">My bookings</a></nav>
+<h1 class="display">My bookings</h1>
 {% if queue %}<section class="stack"><h2 class="h2">Waiting list</h2>
 {% for e in queue %}<article class="cls">
 <div class="when"><span class="tag">{{ e.session.start_time|date:"D d.m" }}</span><div class="num">{{ e.session.start_time|date:"H:i" }}</div></div>
@@ -13,5 +14,5 @@
 <div class="what"><h3>{{ b.session.class_name }}</h3><p class="mute">{{ b.session.trainer }} · {{ b.session.room }}</p></div>
 <div class="seats"><span class="pill {% if b.status == 'booked' %}on{% endif %}">{{ b.status }}</span></div>
 <div class="act">{% if b.status == "booked" %}<form method="post" action="{% url 'cancel' b.id %}">{% csrf_token %}<button class="btn ghost">Cancel</button></form>{% endif %}</div>
-</article>{% empty %}<p class="mute" style="padding:22px 0;border-top:1px solid var(--line)">No bookings yet</p>{% endfor %}</section>
+</article>{% empty %}<div class="card" style="align-items:center;text-align:center;padding:48px 20px"><svg width="56" height="56" aria-hidden="true" style="color:var(--edge)"><use href="#i-cal"/></svg><p class="mute">No bookings yet</p><a class="btn" href="{% url 'schedule' %}">All classes</a></div>{% endfor %}</section>
 <p class="mute">Cancellation closes 2 hours before the class.</p></div>{% endblock %}

@@ -21,7 +21,7 @@ from .services import (STAFF_ROLES, BookingError, activate_cash, active_membersh
                        cancel_booking, cancel_membership, check_in, close_finished_classes, create_staff, delete_account, find_member, get_role,
                        join_waitlist, leave_waitlist, mark_attendance, refund_info, register_member, reset_staff_password, set_staff_active)
 
-HOME = {"member": "pass", "trainer": "trainer", "reception": "desk", "admin": "report"}
+HOME = {"member": "home", "trainer": "trainer", "reception": "desk", "admin": "report"}
 
 
 def role_required(*roles):
@@ -241,27 +241,60 @@ def checkout_view(request, plan_id):
     return render(request, "booking/checkout.html", {"plan": plan})
 
 
-# ---------------------------------------------------------------- member: pass (barcode), profile, extra tabs
+# ---------------------------------------------------------------- member app (week 13 redesign · Radmir)
+WORKOUT_DAYS = [("push", "Push", "Chest, shoulders, triceps"), ("pull", "Pull", "Back, biceps"),
+                ("legs", "Legs", "Legs and glutes")]
+
+
+def membership_context(user):
+    membership = active_membership(user)
+    today = timezone.localdate()
+    return {"membership": membership,
+            "pending": Membership.objects.filter(user=user, status="pending").select_related("plan").first(),
+            "left": membership.visits_left() if membership else None,
+            "used": membership.visits_used() if membership else 0,
+            "days_left": (membership.end_date - today).days if membership else 0}
+
+
+@role_required("member")
+def home_view(request):
+    """Home tab: membership status, season banner (flames), quick actions, workouts, next class."""
+    ctx = membership_context(request.user)
+    ctx.update({
+        "game": gamification.summary(request.user),
+        "plans": MembershipPlan.objects.filter(is_active=True).order_by("price"),
+        "workout_days": WORKOUT_DAYS,
+        "next_booking": request.user.bookings.filter(status="booked", session__start_time__gt=timezone.now())
+                               .select_related("session", "session__trainer").order_by("session__start_time").first(),
+        "in_today": GymVisit.objects.filter(user=request.user, day=timezone.localdate()).exists()})
+    return render(request, "booking/home.html", ctx)
+
+
 @role_required("member")
 def pass_view(request):
+    """Pass tab: full screen barcode for the front desk scanner."""
     profile, _ = MemberProfile.objects.get_or_create(user=request.user)
-    membership = active_membership(request.user)
-    today = timezone.localdate()
-    return render(request, "booking/pass.html", {
-        "profile": profile, "membership": membership,
-        "pending": Membership.objects.filter(user=request.user, status="pending").select_related("plan").first(),
-        "left": membership.visits_left() if membership else None,
-        "used": membership.visits_used() if membership else 0,
-        "days_left": (membership.end_date - today).days if membership else 0,
-        "in_today": GymVisit.objects.filter(user=request.user, day=today).exists(),
-        "visits": request.user.visits.all()[:7],
-        "game": gamification.summary(request.user),               # Bakhyt: flames, streak, level
-        "next_booking": request.user.bookings.filter(status="booked", session__start_time__gt=timezone.now())
-                               .select_related("session").order_by("session__start_time").first()})
+    ctx = membership_context(request.user)
+    ctx.update({"profile": profile, "game": gamification.summary(request.user),
+                "in_today": GymVisit.objects.filter(user=request.user, day=timezone.localdate()).exists(),
+                "visits": request.user.visits.all()[:5]})
+    return render(request, "booking/pass.html", ctx)
+
+
+@role_required("member")
+def flames_view(request):
+    """Flames tab: season rules, weekly goal, rating of men / women (Bakhyt's gamification.py)."""
+    profile = request.user.profile
+    gender = request.GET.get("g") or (profile.gender if profile.gender in ("m", "f") else "m")
+    return render(request, "booking/flames.html", {
+        "game": gamification.summary(request.user), "gender": gender,
+        "board": gamification.leaderboard(gender), "prize_places": gamification.PRIZE_PLACES,
+        "week_dots": range(gamification.WEEK_GOAL), "week_goal": gamification.WEEK_GOAL})
 
 
 @login_required
 def profile_view(request):
+    """Profile tab with two parts like Invictus: "My profile" (statistics) and "My membership"."""
     profile = getattr(request.user, "profile", None)
     if request.method == "POST" and profile:
         p = request.POST
@@ -275,15 +308,39 @@ def profile_view(request):
         profile.save()
         stats.log_weight(request.user, profile.weight_kg)            # Nizhat: weight history
         messages.success(request, "Profile saved.")
-        return redirect("profile")
-    membership = active_membership(request.user)
-    refund_ok, refund_reason = refund_info(membership) if membership else (False, "")
-    return render(request, "booking/profile.html", {
-        "profile": profile, "goals": MemberProfile.GOAL, "membership": membership,
-        "refund_ok": refund_ok, "refund_reason": refund_reason,
-        "left": membership.visits_left() if membership else None,
-        "pending": Membership.objects.filter(user=request.user, status="pending").select_related("plan").first(),
-        "history": Membership.objects.filter(user=request.user).select_related("plan").order_by("-start_date")[:5]})
+        return redirect(f"{reverse('profile')}?tab=edit")
+    tab = request.GET.get("tab", "stats")
+    if get_role(request.user) != "member" or tab not in ("stats", "membership", "edit"):
+        tab = "edit"                                                 # staff: only personal data
+    ctx = {"profile": profile, "goals": MemberProfile.GOAL, "tab": tab}
+    if get_role(request.user) == "member":
+        today = timezone.localdate()
+        year, month = to_int(request.GET.get("y")) or today.year, to_int(request.GET.get("m")) or today.month
+        if not 1 <= month <= 12:
+            year, month = today.year, today.month
+        ctx.update(membership_context(request.user))
+        m = ctx["membership"]
+        ctx["refund_ok"], ctx["refund_reason"] = refund_info(m) if m else (False, "")
+        game = gamification.summary(request.user)
+        ctx.update({
+            "game": game, "initials": "".join(w[:1] for w in request.user.get_full_name().split()[:2]).upper() or "Q",
+            "total_visits": request.user.visits.count(),
+            "total_classes": request.user.bookings.filter(status="attended").count(),
+            "calendar": stats.month_calendar(request.user, year, month),
+            "month": stats.month_numbers(request.user, year, month),
+            "prev": stats.shift_month(year, month, -1), "next": stats.shift_month(year, month, 1),
+            "weeks": stats.weeks_chart(request.user), "weight": stats.weight_chart(request.user),
+            "history": Membership.objects.filter(user=request.user).select_related("plan").order_by("-start_date")[:5],
+            "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]})
+        ctx["rings"] = [ring(ctx["total_visits"], 30, "Workouts"), ring(ctx["total_classes"], 10, "Classes"),
+                        ring(game["flames"], game["level"]["next"] or game["flames"] or 1, "Flames")]
+    return render(request, "booking/profile.html", ctx)
+
+
+def ring(value, goal, label):
+    """Circle progress for the profile (SVG stroke-dasharray, circle length 2*pi*44 = 276)."""
+    pct = min(value / goal, 1) if goal else 0
+    return {"value": value, "label": label, "dash": round(276 * pct, 1)}
 
 
 @role_required("member")
@@ -508,3 +565,34 @@ def password_change_view(request):
             messages.success(request, "Password changed.")
             return redirect(HOME.get(get_role(request.user), "schedule"))
     return render(request, "booking/password_change.html")
+
+
+# ---------------------------------------------------------------- PWA: install on the phone (Radmir, week 13)
+def manifest_view(request):
+    """Web app manifest: name, icons, colors. The phone shows "Add to Home screen" and opens the site
+    full screen without the browser bar."""
+    from django.http import JsonResponse
+    from django.templatetags.static import static
+    icons = [{"src": static(f"booking/icons/icon-{s}.png"), "sizes": f"{s}x{s}", "type": "image/png"} for s in (192, 512)]
+    icons.append({"src": static("booking/icons/maskable-512.png"), "sizes": "512x512", "type": "image/png",
+                  "purpose": "maskable"})
+    data = {"name": "QUAT gym", "short_name": "QUAT", "description": "Gym membership, pass, classes and flames",
+            "start_url": "/home/?source=pwa", "scope": "/", "display": "standalone", "orientation": "portrait",
+            "background_color": "#0B0B0C", "theme_color": "#0B0B0C", "lang": "en", "icons": icons,
+            "shortcuts": [{"name": "My pass", "url": "/pass/"}, {"name": "Classes", "url": "/"}]}
+    return JsonResponse(data, content_type="application/manifest+json")
+
+
+def service_worker_view(request):
+    """The service worker must come from the root of the site to control every page."""
+    from pathlib import Path
+    from django.http import HttpResponse
+    js = (Path(__file__).resolve().parent / "static" / "booking" / "sw.js").read_text(encoding="utf-8")
+    response = HttpResponse(js, content_type="application/javascript")
+    response["Service-Worker-Allowed"] = "/"
+    response["Cache-Control"] = "no-cache"
+    return response
+
+
+def offline_view(request):
+    return render(request, "booking/offline.html")

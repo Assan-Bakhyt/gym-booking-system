@@ -263,13 +263,14 @@ class GymTests(TestCase):
         self.client.get("/lang/ru/")
         self.client.login(username="m1@gym.kz", password="gym12345")
         allowed = {"QUAT", "Email", "CVC", "Kaspi.kz", "Visa, Mastercard", "EN", "RU", "BIS", "Aliya", "Monthly"}  # last two: names from this test
-        for url in ("/", "/pass/", "/profile/", "/my/", "/plans/", "/workouts/", "/trainers/"):
+        for url in ("/", "/home/", "/pass/", "/flames/", "/profile/", "/profile/?tab=membership", "/profile/?tab=edit",
+                    "/my/", "/plans/", "/workouts/", "/trainers/", "/notifications/", "/offline/"):
             html = self.client.get(url).content.decode()
             html = re.sub(r"<script.*?</script>|<svg.*?</svg>", "", html, flags=re.S)
             for text in re.findall(r">([^<>]+)<", html):
                 for part in text.split(" · "):
                     part = part.strip()
-                    if re.search(r"[A-Za-z]{3,}", part) and part not in allowed and "@" not in part and "QUAT" not in part:
+                    if re.search(r"[A-Za-z]{3,}", re.sub(r"iPhone|Android", "", part)) and part not in allowed and "@" not in part and "QUAT" not in part:
                         self.fail(f"not translated on {url}: {part!r}")
 
     def test_askhat_FR16_search_in_russian(self):
@@ -584,3 +585,24 @@ class GymTests(TestCase):
         self.assertEqual(d["visits"][-1]["value"], 3)
         self.assertEqual(d["visits_total"], 3)
         self.assertEqual(d["active_members"], 5)
+
+    # ---------------- Radmir: new app design + PWA (FR20)
+    def test_radmir_FR20_pwa_files(self):
+        r = self.client.get("/manifest.webmanifest")
+        self.assertEqual(r["Content-Type"], "application/manifest+json")
+        self.assertEqual(r.json()["display"], "standalone")
+        r = self.client.get("/sw.js")
+        self.assertEqual(r["Service-Worker-Allowed"], "/")
+        self.assertContains(r, "caches.open")
+        self.assertEqual(self.client.get("/offline/").status_code, 200)
+        self.assertContains(self.client.get("/"), 'rel="manifest"')
+
+    def test_radmir_FR20_member_tabs(self):
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        r = self.client.post("/login/", {"email": "m1@gym.kz", "password": "gym12345"})
+        self.assertRedirects(r, "/home/")
+        for url in ("/home/", "/flames/", "/flames/?g=f", "/profile/?tab=stats", "/profile/?tab=membership",
+                    "/profile/?tab=edit", "/profile/?tab=stats&y=2026&m=1"):
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+        self.assertContains(self.client.get("/home/"), "QUAT Burn")
+        self.assertContains(self.client.get("/profile/"), 'class="calendar"')

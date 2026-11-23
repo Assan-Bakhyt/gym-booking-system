@@ -496,3 +496,51 @@ class GymTests(TestCase):
         self.assertEqual((m.status, m.payments.get().status), ("cancelled", "cancelled"))
         m2 = buy_membership(u, self.plan.id, "cash")                  # can reserve again later
         self.assertEqual(m2.status, "pending")
+
+    # ---------------- Bakhyt: gamification (FR27)
+    def test_bakhyt_FR27_visit_gives_one_flame_per_day(self):
+        from . import gamification
+        desk = self.new_user("desk@gym.kz", "reception")
+        check_in(desk, self.m[0].profile.code)
+        check_in(desk, self.m[0].profile.code)                 # came back the same day: no second flame
+        self.assertEqual(gamification.total(self.m[0]), 1)
+
+    def test_bakhyt_FR27_weekly_goal_and_streak(self):
+        from . import gamification
+        u, m = self.m[0], self.m[0].memberships.get()
+        Membership.objects.filter(pk=m.pk).update(start_date=date.today() - timedelta(days=30))
+        today = date.today()
+        this_monday = gamification.monday(today)
+        for week in (3, 2, 1):                                 # 3 full weeks before this one
+            for d in range(3):
+                v = GymVisit.objects.create(user=u, membership=m, day=this_monday - timedelta(days=7 * week) + timedelta(days=d))
+                gamification.on_visit(v)
+        self.assertEqual(gamification.streak(u, today), 3)    # this week is not over: streak still 3
+        self.assertEqual(gamification.total(u), 9 * 1 + 3 * 2)
+        self.assertEqual(gamification.level(15)["name"], "Bronze")
+        self.assertEqual(gamification.level(0)["name"], "Start")
+        # a missed week breaks the streak
+        gamification.rebuild(u)
+        u.flames.filter(kind="week_goal", day=this_monday - timedelta(days=14)).delete()
+        self.assertEqual(gamification.streak(u, today), 1)
+
+    def test_bakhyt_FR27_class_flame_taken_back_on_no_show(self):
+        from . import gamification
+        t = self.new_user("t1@gym.kz", "trainer")
+        Trainer.objects.filter(full_name="Aliya").update(user=t)
+        b = book_class(self.m[0], self.soon.id)
+        mark_attendance(t, b.id, "attended")
+        self.assertEqual(gamification.total(self.m[0]), 1)
+        mark_attendance(t, b.id, "no-show")
+        self.assertEqual(gamification.total(self.m[0]), 0)
+
+    def test_bakhyt_FR27_season_rating_by_gender(self):
+        from . import gamification
+        from .models import FlameEvent
+        for i, (u, g, pts) in enumerate([(self.m[0], "m", 5), (self.m[1], "f", 7), (self.m[2], "m", 9)]):
+            u.profile.gender = g; u.profile.save()
+            FlameEvent.objects.create(user=u, kind="visit", amount=pts, day=date.today())
+        men = gamification.leaderboard("m")
+        self.assertEqual([r["flames"] for r in men], [9, 5])
+        self.assertEqual(gamification.my_place(self.m[0]), 2)
+        self.assertEqual(gamification.leaderboard("f")[0]["name"], "Member 2.")

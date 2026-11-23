@@ -187,7 +187,10 @@ RU = {
     "Reservation cancelled.": "Бронь отменена.", "This membership cannot be cancelled": "Этот абонемент нельзя отменить",
     "Money back is possible only within 3 days after the payment": "Вернуть деньги можно только в течение 3 дней после оплаты",
     "The membership was already used, money back is not possible": "Абонемент уже использовался, возврат невозможен",
-    "This is not your membership": "Это не твой абонемент", "refunded": "возвращено", "You are not in this waiting list": "Тебя нет в этом листе ожидания",
+    "This is not your membership": "Это не твой абонемент", "refunded": "возвращено",
+    # week 13 · Bakhyt: gamification
+    "Flames": "Огоньки", "Streak": "Стрик", "This week": "Эта неделя",
+    "Start": "Старт", "Bronze": "Бронза", "Silver": "Серебро", "Gold": "Золото", "Black": "Блэк", "You are not in this waiting list": "Тебя нет в этом листе ожидания",
 }
 
 # texts with a changing part: {0}, {1} are the parts, each part is translated too
@@ -213,6 +216,8 @@ RULES = [(re.compile(p), t) for p, t in [
     (r"^Account of (.+) is closed\.$", "Аккаунт {0} закрыт."),
     (r"^Too many wrong passwords\. Try again in (\S+)$", "Слишком много неверных паролей. Попробуй снова через {0}"),
     (r"^(.+): (active|blocked)$", "{0}: {1}"),
+    (r"^level (.+)$", "уровень {0}"), (r"^weeks with (\d+) gym days$", "недель с {0} днями в зале"),
+    (r"^\+2 flames at (\d+) days$", "+2 огонька за {0} дня"),
     (r"^Refund of (\d+) KZT for (.+) is sent to the same card or Kaspi\.$", "Возврат {0} ₸ за «{1}» отправлен на ту же карту или Kaspi."),
     (r"^Reservation of (.+) is cancelled\.$", "Бронь абонемента «{0}» отменена."),
     (r"^In queue · #(\d+)$", "В очереди · №{0}"), (r"^#(\d+) in queue$", "№{0} в очереди"),

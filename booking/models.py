@@ -206,6 +206,29 @@ class Notification(models.Model):
         return f"{self.user} · {self.text}"
 
 
+class FlameEvent(models.Model):
+    """Bakhyt (week 13): gamification, one row = flames earned for one reason (like a bank statement).
+    Total, season rating, level are SUMs over this table, so every number can be explained row by row."""
+    KIND = [("visit", "gym visit"), ("class", "group class attended"), ("week_goal", "weekly goal reached")]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="flames")
+    kind = models.CharField(max_length=10, choices=KIND)
+    amount = models.PositiveSmallIntegerField()
+    day = models.DateField()                       # visit day, class day, or Monday of the week for week_goal
+    booking = models.OneToOneField("Booking", null=True, blank=True, on_delete=models.CASCADE, related_name="flame")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-day", "-created_at"]
+        constraints = [
+            # never twice for the same day visit or the same week
+            models.UniqueConstraint(fields=["user", "kind", "day"], condition=Q(kind__in=["visit", "week_goal"]),
+                                    name="uq_flame_once_per_day_or_week"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} +{self.amount} {self.kind} {self.day}"
+
+
 class LoginAttempt(models.Model):
     """Bakhyt (week 13): every login try, for the brute force limit (booking/security.py)."""
     username = models.CharField(max_length=150, db_index=True)       # email that was typed

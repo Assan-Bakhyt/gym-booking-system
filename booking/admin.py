@@ -10,7 +10,7 @@ admin.site.site_title = "QUAT gym admin"
 admin.site.index_title = "Tables of the Gym Booking System"
 admin.site.site_url = "/staff/"
 
-from .models import LoginAttempt, Notification, WaitlistEntry, Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
+from .models import FlameEvent, LoginAttempt, Notification, WaitlistEntry, Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
 
 
 @admin.register(MembershipPlan)
@@ -153,3 +153,12 @@ class WaitlistAdmin(admin.ModelAdmin):
 class NotificationAdmin(admin.ModelAdmin):
     list_display = ("user", "kind", "text", "created_at", "read_at")
     list_filter = ("kind",)
+
+
+@admin.register(FlameEvent)
+class FlameAdmin(admin.ModelAdmin):
+    """Bakhyt: flames history (gamification). Rows are created by the system, read only."""
+    list_display = ("user", "kind", "amount", "day", "created_at")
+    list_filter = ("kind", "day")
+    search_fields = ("user__username",)
+    readonly_fields = ("user", "kind", "amount", "day", "booking", "created_at")

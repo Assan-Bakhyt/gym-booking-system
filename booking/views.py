@@ -12,6 +12,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from . import gamification
 from .i18n import RU
 from .models import (Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Notification, Payment,
                      Trainer, WaitlistEntry)
@@ -253,6 +254,7 @@ def pass_view(request):
         "days_left": (membership.end_date - today).days if membership else 0,
         "in_today": GymVisit.objects.filter(user=request.user, day=today).exists(),
         "visits": request.user.visits.all()[:7],
+        "game": gamification.summary(request.user),               # Bakhyt: flames, streak, level
         "next_booking": request.user.bookings.filter(status="booked", session__start_time__gt=timezone.now())
                                .select_related("session").order_by("session__start_time").first()})
 

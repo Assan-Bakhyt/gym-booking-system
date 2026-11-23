@@ -17,6 +17,7 @@ Business rules of the system (one place for all rules).
   set_staff_active()  Ruslan  · block / unblock a staff account
   reset_staff_password() Ruslan · new temporary password
   get_role()          Bakhyt  · member / trainer / reception / admin
+  (week 13) Bakhyt: every new visit and attended class gives flames, see gamification.py
   mark_attendance()   Bakhyt  · trainer marks attended / no-show only in own classes
 """
 import secrets
@@ -26,6 +27,7 @@ from django.contrib.auth.models import Group, Permission, User
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from . import gamification
 from .models import (Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Notification, Payment,
                      Trainer, WaitlistEntry)
 
@@ -204,6 +206,8 @@ def check_in(staff, code):
             visit, counted = GymVisit.objects.create(user=user, membership=membership, day=today, checked_by=staff), True
     except IntegrityError:                # two scans in the same second: the constraint keeps one row
         visit, counted = GymVisit.objects.get(user=user, day=today), False
+    if counted:
+        gamification.on_visit(visit)                            # Bakhyt: +1 flame, weekly goal
     mark_by_scan(user)
     return visit, counted
 
@@ -223,6 +227,7 @@ def mark_by_scan(user):
         if b.session.start_time + timedelta(minutes=b.session.duration_min) >= now:
             b.status, b.attendance_source = "attended", "scan"
             b.save(update_fields=["status", "attendance_source"])
+            gamification.on_booking_status(b)
             n += 1
     return n
 
@@ -243,6 +248,7 @@ def close_finished_classes():
         b.status = "attended" if came else "no-show"
         b.attendance_source = "scan" if came else "auto"
         b.save(update_fields=["status", "attendance_source"])
+        gamification.on_booking_status(b)
         marked[b.status] += 1
     WaitlistEntry.objects.filter(status="waiting", session__start_time__lt=now).update(status="expired", changed_at=now)
     return marked
@@ -263,6 +269,7 @@ def mark_attendance(user, booking_id, status):
         raise BookingError("CANNOT_MARK", "This booking was cancelled")
     b.status, b.attendance_source = status, "trainer"
     b.save()
+    gamification.on_booking_status(b)                           # attended +1, no-show takes it back
     return b
 
 

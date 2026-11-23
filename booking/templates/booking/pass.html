@@ -24,6 +24,10 @@
 <div class="card dash"><span class="tag">Membership</span><h2 class="h2">No active membership</h2><p class="mute">The barcode works after you choose a plan.</p>
 <a class="btn" style="align-self:flex-start" href="{% url 'plans' %}">Choose a plan</a></div>
 {% endif %}
+<div class="grid g3">
+<div class="kpi"><span class="tag">Flames</span><div class="num">{{ game.flames }}</div><span class="mute">level {{ game.level.name }}</span></div>
+<div class="kpi"><span class="tag">Streak</span><div class="num">{{ game.streak }}</div><span class="mute">weeks with {{ game.week_goal }} gym days</span></div>
+<div class="kpi"><span class="tag">This week</span><div class="num">{{ game.week_done }}/{{ game.week_goal }}</div><span class="mute">+2 flames at {{ game.week_goal }} days</span></div></div>
 {% if next_booking %}<div class="card"><span class="tag">Next group class</span><div class="between"><h3 style="font-size:34px">{{ next_booking.session.class_name }}</h3><span class="mono">{{ next_booking.session.start_time|date:"D d.m · H:i" }}</span></div><a href="{% url 'my_bookings' %}">My bookings</a></div>{% endif %}
 <div class="stack gap8"><span class="tag">Last gym visits</span>
 {% for v in visits %}<div class="between" style="padding:10px 0;border-top:1px solid var(--line)"><span>{{ v.day|date:"l, d.m.Y" }}</span><span class="mono mute">{{ v.checked_at|date:"H:i" }}</span></div>

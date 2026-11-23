@@ -15,9 +15,12 @@
 {% if membership %}<div class="card hot"><div class="between"><span class="tag">Active</span><span class="tag">until {{ membership.end_date|date:"d.m.Y" }}</span></div>
 <div class="num" style="font-size:48px;text-transform:uppercase">{{ membership.plan.name }}</div>
 <p>{% if left is None %}Unlimited gym visits{% else %}{{ left }} of {{ membership.plan.visits_limit }} visits left{% endif %}</p>
-<a class="btn light" href="{% url 'pass' %}">Open my pass</a></div>
+<a class="btn light" href="{% url 'pass' %}">Open my pass</a>
+{% if refund_ok %}<form method="post" action="{% url 'membership_cancel' membership.id %}">{% csrf_token %}<button class="btn ghost wide" style="color:#fff;border-color:#fff">Cancel and get money back</button></form>
+<p style="font-size:14px">Possible within 3 days after the payment if the membership was not used.</p>{% endif %}</div>
 {% elif pending %}<div class="card dash"><span class="tag">Waiting for cash payment</span><h3 style="font-size:28px">{{ pending.plan.name }}</h3>
-<a class="btn" href="{% url 'pass' %}">Show barcode</a><a class="btn ghost" href="{% url 'plans' %}">Change plan</a></div>
+<a class="btn" href="{% url 'pass' %}">Show barcode</a><a class="btn ghost" href="{% url 'plans' %}">Change plan</a>
+<form method="post" action="{% url 'membership_cancel' pending.id %}">{% csrf_token %}<button class="btn ghost wide">Cancel reservation</button></form></div>
 {% else %}<div class="card dash"><h3 style="font-size:28px">No active membership</h3><a class="btn" href="{% url 'plans' %}">Choose a plan</a></div>{% endif %}
 {% if history %}<div class="stack gap8"><span class="tag">History</span>{% for m in history %}<div class="between" style="padding:10px 0;border-top:1px solid var(--line)"><span>{{ m.plan.name }}</span><span class="mono mute">{{ m.start_date|date:"d.m" }} to {{ m.end_date|date:"d.m.y" }} · {{ m.status }}</span></div>{% endfor %}</div>{% endif %}
 <a href="{% url 'my_bookings' %}">My class bookings</a>

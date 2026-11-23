@@ -455,3 +455,44 @@ class GymTests(TestCase):
         self.client.post(f"/cancel/{Booking.objects.get(user=self.m[0], session=self.yoga).id}/")
         self.client.login(username="m4@gym.kz", password="gym12345")
         self.assertContains(self.client.get("/notifications/"), "You got a place in Yoga")
+
+    # ---------------- Radmir: payment cancelled / refund (FR26)
+    def test_radmir_FR26_refund_within_3_days_frees_places(self):
+        from .services import cancel_membership, join_waitlist
+        u = self.new_user()
+        m = buy_membership(u, self.plan.id, "kaspi")
+        self.fill_yoga()
+        b = Booking.objects.get(user=self.m[0], session=self.yoga)
+        join_waitlist(self.m[3], self.yoga.id)
+        m0 = self.m[0].memberships.get()
+        Payment.objects.create(membership=m0, amount=15000, method="card")          # m1 paid today by card
+        cancel_membership(self.m[0], m0.id)
+        m0.refresh_from_db(); b.refresh_from_db()
+        self.assertEqual(m0.status, "cancelled")
+        self.assertEqual(Payment.objects.get(membership=m0).status, "refunded")
+        self.assertEqual(b.status, "cancelled")
+        self.assertTrue(Booking.objects.filter(user=self.m[3], session=self.yoga, status="booked").exists())
+        self.assertIsNone(active_membership(self.m[0]))
+
+    def test_radmir_FR26_no_refund_after_use_or_3_days(self):
+        from .services import cancel_membership
+        u = self.new_user()
+        m = buy_membership(u, self.plan.id, "card")
+        GymVisit.objects.create(user=u, membership=m, day=date.today())
+        self.assertEqual(self.err(cancel_membership, u, m.id), "CANNOT_REFUND")
+        u2 = self.new_user("two@gym.kz")
+        m2 = buy_membership(u2, self.plan.id, "card")
+        Payment.objects.filter(membership=m2).update(paid_at=timezone.now() - timedelta(days=4))
+        self.assertEqual(self.err(cancel_membership, u2, m2.id), "CANNOT_REFUND")
+        self.assertEqual(self.err(cancel_membership, self.m[1], m2.id), "NOT_YOURS")
+
+    def test_radmir_FR26_cash_reservation_cancel(self):
+        u, desk = self.new_user(), self.new_user("desk@gym.kz", "reception")
+        m = buy_membership(u, self.plan.id, "cash")
+        self.client.login(username="desk@gym.kz", password="gym12345")
+        r = self.client.post(f"/desk/cancel/{m.id}/", {"code": u.profile.code}, follow=True)
+        self.assertContains(r, "Reservation cancelled")
+        m.refresh_from_db()
+        self.assertEqual((m.status, m.payments.get().status), ("cancelled", "cancelled"))
+        m2 = buy_membership(u, self.plan.id, "cash")                  # can reserve again later
+        self.assertEqual(m2.status, "pending")

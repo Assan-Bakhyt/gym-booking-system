@@ -178,7 +178,16 @@ RU = {
     "You left the waiting list.": "Ты вышел из листа ожидания.",
     "The waiting list closes 2 hours before the class": "Лист ожидания закрывается за 2 часа до занятия",
     "There are free places. Just book the class": "Есть свободные места. Просто запишись",
-    "You are already in the waiting list": "Ты уже в листе ожидания", "You are not in this waiting list": "Тебя нет в этом листе ожидания",
+    "You are already in the waiting list": "Ты уже в листе ожидания",
+    # week 13 · Radmir: payment cancelled / refund
+    "Cancel and get money back": "Отменить и вернуть деньги", "Cancel reservation": "Отменить бронь",
+    "Possible within 3 days after the payment if the membership was not used.":
+        "Можно в течение 3 дней после оплаты, если абонемент не использовался.",
+    "Membership cancelled. The money goes back to the same card or Kaspi.": "Абонемент отменён. Деньги вернутся на ту же карту или Kaspi.",
+    "Reservation cancelled.": "Бронь отменена.", "This membership cannot be cancelled": "Этот абонемент нельзя отменить",
+    "Money back is possible only within 3 days after the payment": "Вернуть деньги можно только в течение 3 дней после оплаты",
+    "The membership was already used, money back is not possible": "Абонемент уже использовался, возврат невозможен",
+    "This is not your membership": "Это не твой абонемент", "refunded": "возвращено", "You are not in this waiting list": "Тебя нет в этом листе ожидания",
 }
 
 # texts with a changing part: {0}, {1} are the parts, each part is translated too
@@ -204,6 +213,8 @@ RULES = [(re.compile(p), t) for p, t in [
     (r"^Account of (.+) is closed\.$", "Аккаунт {0} закрыт."),
     (r"^Too many wrong passwords\. Try again in (\S+)$", "Слишком много неверных паролей. Попробуй снова через {0}"),
     (r"^(.+): (active|blocked)$", "{0}: {1}"),
+    (r"^Refund of (\d+) KZT for (.+) is sent to the same card or Kaspi\.$", "Возврат {0} ₸ за «{1}» отправлен на ту же карту или Kaspi."),
+    (r"^Reservation of (.+) is cancelled\.$", "Бронь абонемента «{0}» отменена."),
     (r"^In queue · #(\d+)$", "В очереди · №{0}"), (r"^#(\d+) in queue$", "№{0} в очереди"),
     (r"^(\d+) in waiting list$", "в очереди: {0}"),
     (r"^You are number (\d+) in the waiting list\. We will notify you\.$", "Ты номер {0} в листе ожидания. Мы пришлём уведомление."),

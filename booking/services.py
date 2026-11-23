@@ -3,6 +3,7 @@ Business rules of the system (one place for all rules).
 
   register_member()   Radmir  · password hashed by Django (PBKDF2-SHA256 + salt), min 8 chars, body data
   book_class()        Radmir  · transaction: lock the class, check membership, check places, save
+  cancel_membership() Radmir  · (week 13) cancel a cash reservation or get the money back (3 days, not used)
   join_waitlist()     Radmir  · (week 13) class is full: stand in the queue
   promote_waitlist()  Radmir  · (week 13) a place became free: first in the queue is booked + notification
   cancel_booking()    Ruslan  · only own booking, only 'booked', not later than 2 hours before
@@ -429,3 +430,61 @@ def promote_waitlist(session_id):
                "waitlist", "/my/")
         created.append(booking)
     return created
+
+
+# ---------------------------------------------------------------- Radmir (week 13): payment cancelled / refund
+REFUND_DAYS = 3          # money back only within 3 days after the payment and only if the membership was not used
+
+
+def refund_info(membership):
+    """(allowed, reason). Used by the page to show the button and by cancel_membership() to check."""
+    if membership.status == "pending":
+        return True, ""
+    if membership.status != "active":
+        return False, "This membership cannot be cancelled"
+    paid = membership.payments.filter(status="paid").order_by("-paid_at").first()
+    if not paid:
+        return False, "This membership cannot be cancelled"
+    if timezone.now() - paid.paid_at > timedelta(days=REFUND_DAYS):
+        return False, "Money back is possible only within 3 days after the payment"
+    if membership.visits.exists() or Booking.objects.filter(
+            user_id=membership.user_id, status="attended", session__start_time__date__gte=membership.start_date).exists():
+        return False, "The membership was already used, money back is not possible"
+    return True, ""
+
+
+@transaction.atomic
+def cancel_membership(user, membership_id, by_staff=None):
+    """Member (or front desk for a cash reservation) cancels.
+    pending (cash not paid yet) -> membership cancelled, payment cancelled, nothing to return.
+    active, paid by Kaspi / card -> payment refunded (demo: the money goes back to the same card / Kaspi),
+    future class bookings are cancelled and their places go to the waiting list."""
+    try:
+        m = Membership.objects.select_for_update().select_related("plan", "user").get(pk=membership_id)
+    except Membership.DoesNotExist:
+        raise BookingError("MEMBERSHIP_NOT_FOUND", "Membership not found")
+    if by_staff is None and m.user_id != user.id:
+        raise BookingError("NOT_YOURS", "This is not your membership")
+    if by_staff is not None and m.status != "pending":
+        raise BookingError("NOT_PENDING", "This membership is not waiting for payment")
+    allowed, reason = refund_info(m)
+    if not allowed:
+        raise BookingError("CANNOT_REFUND", reason)
+    now = timezone.now()
+    was_paid = m.status == "active"
+    m.status = "cancelled"
+    m.save(update_fields=["status"])
+    if was_paid:
+        amount = sum(p.amount for p in m.payments.filter(status="paid"))
+        m.payments.filter(status="paid").update(status="refunded", refunded_at=now)
+        future = Booking.objects.filter(user=m.user, status="booked", session__start_time__gt=now)
+        sessions = list(future.values_list("session_id", flat=True))
+        future.update(status="cancelled", cancelled_at=now)
+        for session_id in sessions:
+            promote_waitlist(session_id)
+        WaitlistEntry.objects.filter(user=m.user, status="waiting").update(status="left", changed_at=now)
+        notify(m.user, f"Refund of {amount:.0f} KZT for {m.plan.name} is sent to the same card or Kaspi.", "payment", "/profile/")
+    else:
+        m.payments.filter(status="pending").update(status="cancelled")
+        notify(m.user, f"Reservation of {m.plan.name} is cancelled.", "payment", "/plans/")
+    return m, was_paid

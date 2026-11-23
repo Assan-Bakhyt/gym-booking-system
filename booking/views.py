@@ -17,8 +17,8 @@ from .models import (Booking, ClassSession, GymVisit, MemberProfile, Membership,
                      Trainer, WaitlistEntry)
 from .security import MAX_FAILS, WARN_FROM, attempts_left, client_ip, lock_seconds
 from .services import (STAFF_ROLES, BookingError, activate_cash, active_membership, book_class, buy_membership,
-                       cancel_booking, check_in, close_finished_classes, create_staff, delete_account, find_member, get_role,
-                       join_waitlist, leave_waitlist, mark_attendance, register_member, reset_staff_password, set_staff_active)
+                       cancel_booking, cancel_membership, check_in, close_finished_classes, create_staff, delete_account, find_member, get_role,
+                       join_waitlist, leave_waitlist, mark_attendance, refund_info, register_member, reset_staff_password, set_staff_active)
 
 HOME = {"member": "pass", "trainer": "trainer", "reception": "desk", "admin": "report"}
 
@@ -273,11 +273,26 @@ def profile_view(request):
         messages.success(request, "Profile saved.")
         return redirect("profile")
     membership = active_membership(request.user)
+    refund_ok, refund_reason = refund_info(membership) if membership else (False, "")
     return render(request, "booking/profile.html", {
         "profile": profile, "goals": MemberProfile.GOAL, "membership": membership,
+        "refund_ok": refund_ok, "refund_reason": refund_reason,
         "left": membership.visits_left() if membership else None,
         "pending": Membership.objects.filter(user=request.user, status="pending").select_related("plan").first(),
         "history": Membership.objects.filter(user=request.user).select_related("plan").order_by("-start_date")[:5]})
+
+
+@role_required("member")
+def membership_cancel_view(request, membership_id):
+    """Radmir (week 13): cancel a cash reservation or get the money back."""
+    if request.method == "POST":
+        try:
+            m, was_paid = cancel_membership(request.user, membership_id)
+            messages.success(request, "Membership cancelled. The money goes back to the same card or Kaspi."
+                             if was_paid else "Reservation cancelled.")
+        except BookingError as e:
+            messages.error(request, e.message)
+    return redirect("profile")
 
 
 @role_required("member")
@@ -359,6 +374,19 @@ def desk_checkin(request):
                 messages.success(request, f"{name}: entry allowed. Visit counted for today.")
             else:
                 messages.success(request, f"{name}: entry allowed. Already counted today, no new visit.")
+        except BookingError as e:
+            messages.error(request, e.message)
+    return redirect(f"{reverse('desk')}?code={code}")
+
+
+@role_required("reception")
+def desk_cancel(request, membership_id):
+    """Radmir (week 13): the member changed his mind at the front desk, the cash reservation is cancelled."""
+    code = request.POST.get("code", "")
+    if request.method == "POST":
+        try:
+            cancel_membership(request.user, membership_id, by_staff=request.user)
+            messages.success(request, "Reservation cancelled.")
         except BookingError as e:
             messages.error(request, e.message)
     return redirect(f"{reverse('desk')}?code={code}")

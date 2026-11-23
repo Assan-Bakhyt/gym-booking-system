@@ -51,7 +51,9 @@ class MembershipPlan(models.Model):          # Bakhyt: new table
 
 class Membership(models.Model):
     # "pending" = chosen with cash payment, waits for the front desk to take the money
-    STATUS = [("active", "active"), ("pending", "pending"), ("expired", "expired"), ("frozen", "frozen")]
+    # week 13 · Radmir: "cancelled" = reservation cancelled or money returned
+    STATUS = [("active", "active"), ("pending", "pending"), ("expired", "expired"), ("frozen", "frozen"),
+              ("cancelled", "cancelled")]
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="memberships")
     plan = models.ForeignKey(MembershipPlan, on_delete=models.PROTECT)       # Bakhyt: plan FK
     start_date = models.DateField()
@@ -75,8 +77,9 @@ class Payment(models.Model):
     membership = models.ForeignKey(Membership, on_delete=models.PROTECT, related_name="payments")
     amount = models.DecimalField(max_digits=10, decimal_places=2)   # price at the moment of purchase
     method = models.CharField(max_length=20, default="card")
-    status = models.CharField(max_length=20, default="paid")
+    status = models.CharField(max_length=20, default="paid")     # paid / pending / cancelled / refunded
     paid_at = models.DateTimeField(auto_now_add=True)
+    refunded_at = models.DateTimeField(null=True, blank=True)     # week 13 · Radmir
 
 
 class Trainer(models.Model):

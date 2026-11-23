@@ -18,7 +18,8 @@
 <button class="btn wide" style="min-height:84px;font-size:24px">{% if in_today %}Let in again{% else %}Check in{% endif %}</button></form>
 <p class="mute">{% if in_today %}Already counted today. A second entry does not use a visit.{% else %}Counts one visit for today.{% endif %}</p>
 {% elif pending %}<div class="card hot"><span class="tag">Cash payment</span><div class="num" style="font-size:44px">{{ pending.plan.price|floatformat:0 }} ₸</div><p>{{ pending.plan.name }} · {{ pending.plan.duration_days }} days</p>
-<form method="post" action="{% url 'desk_activate' pending.id %}">{% csrf_token %}<input type="hidden" name="code" value="{{ member.profile.code }}"><button class="btn light wide">Cash accepted, activate</button></form></div>
+<form method="post" action="{% url 'desk_activate' pending.id %}">{% csrf_token %}<input type="hidden" name="code" value="{{ member.profile.code }}"><button class="btn light wide">Cash accepted, activate</button></form>
+<form method="post" action="{% url 'desk_cancel' pending.id %}">{% csrf_token %}<input type="hidden" name="code" value="{{ member.profile.code }}"><button class="btn ghost wide" style="color:#fff;border-color:#fff">Cancel reservation</button></form></div>
 {% else %}<div class="card dash"><p>No membership. The member chooses a plan in the app, then you scan the barcode again.</p></div>{% endif %}
 </div></section>{% endif %}
 

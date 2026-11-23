@@ -1,9 +1,10 @@
 """
-Two languages: English (default) and Russian · Askhat (texts) + Radmir (switch in the header)
+Four languages: English (default), Russian, Kazakh, Chinese · Askhat (texts) + Radmir (switch in the header)
 
-How it works: every page is written in English. If the visitor chose RU (saved in the session),
-TranslateMiddleware takes the ready HTML and replaces each English text with the Russian one from RU below.
-To translate a new text: add one line  "English text": "Русский текст"  to RU.
+How it works: every page is written in English. If the visitor chose another language (saved in the session),
+TranslateMiddleware takes the ready HTML and replaces each English text with the text from the dictionary:
+RU below, KK in i18n_kk.py, ZH in i18n_zh.py (week 13).
+To translate a new text: add one line  "English text": "translation"  to RU, KK and ZH.
 """
 import re
 
@@ -315,36 +316,59 @@ DAYS = {"Monday": "Понедельник", "Tuesday": "Вторник", "Wednes
         "Sat": "Сб", "Sun": "Вс"}
 WORDS = re.compile(r"\b(" + "|".join(DAYS) + r")\b(?=,? \d)")
 
+# week 13 · Askhat: Kazakh and Chinese
+from .i18n_kk import DAYS_KK, KK, RULES_KK  # noqa: E402
+from .i18n_zh import DAYS_ZH, RULES_ZH, ZH  # noqa: E402
+
+
+def _lang(texts, rules, days):
+    rules = [(re.compile(p), t) for p, t in rules]
+    return {"texts": texts, "rules": rules, "days": days,
+            "words": re.compile(r"\b(" + "|".join(days) + r")\b(?=,? \d)")}
+
+
+LANGS = {"ru": {"texts": RU, "rules": RULES, "days": DAYS, "words": WORDS},
+         "kk": _lang(KK, RULES_KK, DAYS_KK), "zh": _lang(ZH, RULES_ZH, DAYS_ZH)}
+CODES = ("en", "ru", "kk", "zh")
+
 TEXT = re.compile(r">([^<>]+)<")
 ATTR = re.compile(r'(placeholder|aria-label)="([^"]+)"')
 
 
-def translate_one(core):
-    if core in RU:
-        return RU[core]
-    for pattern, ru in RULES:
+def translate_one(core, lang="ru"):
+    L = LANGS[lang]
+    if core in L["texts"]:
+        return L["texts"][core]
+    for pattern, tr in L["rules"]:
         m = pattern.match(core)
         if m:
-            return ru.format(*[translate_one(g) or g for g in m.groups()])
+            return tr.format(*[translate_one(g, lang) or g for g in m.groups()])
     return None
 
 
-def translate(text):
+def translate(text, lang="ru"):
     core = text.strip()
     if not core:
         return text
-    out = translate_one(core)
+    out = translate_one(core, lang)
     if out is None and " · " in core:            # "Yoga · Hall A · 60 min": translate every part
-        out = " · ".join(translate_one(part.strip()) or part for part in core.split(" · "))
+        out = " · ".join(translate_one(part.strip(), lang) or part for part in core.split(" · "))
     if out is None:
         out = core
-    out = WORDS.sub(lambda m: DAYS[m.group(0)], out)        # week days inside dates
+    L = LANGS[lang]
+    out = L["words"].sub(lambda m: L["days"][m.group(0)], out)        # week days inside dates
     return text.replace(core, out)
 
 
-def translate_html(html):
-    html = TEXT.sub(lambda m: ">" + translate(m.group(1)) + "<", html)
-    return ATTR.sub(lambda m: f'{m.group(1)}="{translate(m.group(2))}"', html)
+def translate_html(html, lang="ru"):
+    html = TEXT.sub(lambda m: ">" + translate(m.group(1), lang) + "<", html)
+    return ATTR.sub(lambda m: f'{m.group(1)}="{translate(m.group(2), lang)}"', html)
+
+
+def search_words(q):
+    """Askhat: a word in any language also finds the English data: "йога" / "瑜伽" -> "Yoga"."""
+    q = q.lower()
+    return [en for L in LANGS.values() for en, tr in L["texts"].items() if q in tr.lower() and len(en) < 40]
 
 
 class TranslateMiddleware:
@@ -353,7 +377,8 @@ class TranslateMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        if (request.session.get("lang") == "ru" and not request.path.startswith("/admin")
+        lang = request.session.get("lang", "en")
+        if (lang in LANGS and not request.path.startswith("/admin")
                 and response.get("Content-Type", "").startswith("text/html") and not response.streaming):
-            response.content = translate_html(response.content.decode("utf-8")).encode("utf-8")
+            response.content = translate_html(response.content.decode("utf-8"), lang).encode("utf-8")
         return response

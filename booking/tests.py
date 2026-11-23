@@ -259,9 +259,14 @@ class GymTests(TestCase):
 
     # ---------------- Askhat: full Russian translation (FR-16)
     def test_askhat_FR16_no_english_left_on_main_pages(self):
+        for lang in ("ru", "kk", "zh"):                     # week 13: Kazakh and Chinese too
+            with self.subTest(lang=lang):
+                self.check_no_english(lang)
+
+    def check_no_english(self, lang):
         import re
-        self.client.get("/lang/ru/")
         self.client.login(username="m1@gym.kz", password="gym12345")
+        self.client.get(f"/lang/{lang}/")
         allowed = {"QUAT", "Email", "CVC", "Kaspi.kz", "Visa, Mastercard", "EN", "RU", "BIS", "Aliya", "Monthly"}  # last two: names from this test
         for url in ("/", "/home/", "/pass/", "/flames/", "/profile/", "/profile/?tab=membership", "/profile/?tab=edit",
                     "/my/", "/plans/", "/workouts/", "/trainers/", "/notifications/", "/offline/"):
@@ -669,3 +674,30 @@ class GymTests(TestCase):
         r = self.client.get("/workouts/")
         self.assertContains(r, "AI is not connected on this server yet")
         self.assertContains(r, 'id="push"')
+
+
+    # ---------------- Askhat: Kazakh and Chinese (FR-16, week 13)
+    def test_askhat_FR16_kazakh_and_chinese(self):
+        self.client.get("/lang/kk/")
+        r = self.client.get("/")
+        self.assertContains(r, "Клубқа кіру")
+        self.assertContains(r, 'lang="kk"')
+        self.client.get("/lang/zh/")
+        self.assertContains(self.client.get("/"), "加入健身房")
+        r = self.client.post("/login/", {"email": "m1@gym.kz", "password": "wrong"})
+        self.assertContains(r, "邮箱或密码错误")
+        self.client.get("/lang/xx/")                         # unknown code -> English
+        self.assertContains(self.client.get("/"), "Join the gym")
+
+    def test_askhat_FR16_search_in_kazakh_and_chinese(self):
+        self.assertContains(self.client.get("/", {"q": "瑜伽"}), "Yoga")
+        self.client.get("/lang/kk/")
+        r = self.client.get("/", {"q": "йога"})
+        self.assertContains(r, "Йога")
+
+    def test_askhat_FR16_all_dictionaries_have_the_same_texts(self):
+        from .i18n import KK, RU, RULES, RULES_KK, RULES_ZH, ZH
+        self.assertEqual(set(RU), set(KK))
+        self.assertEqual(set(RU), set(ZH))
+        self.assertEqual(len(RULES), len(RULES_KK))
+        self.assertEqual(len(RULES), len(RULES_ZH))

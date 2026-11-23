@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import gamification, stats
-from .i18n import RU
+from .i18n import CODES, search_words
 from .models import (Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Notification, Payment,
                      Trainer, WaitlistEntry)
 from .security import MAX_FAILS, WARN_FROM, attempts_left, client_ip, lock_seconds
@@ -62,7 +62,7 @@ def schedule(request):
     found_trainers = found_plans = []
     if q:           # search over 3 entity types: classes, trainers, plans
         # a Russian word also finds English data: "йога" -> "Yoga" (dictionary from booking/i18n.py)
-        words = [q] + [en for en, ru in RU.items() if q.lower() in ru.lower() and len(en) < 40]
+        words = [q] + search_words(q)
         in_class, in_trainer, in_plan = Q(), Q(), Q()
         for w in words:
             in_class |= Q(class_name__icontains=w) | Q(trainer__full_name__icontains=w) | Q(room__icontains=w)
@@ -506,9 +506,9 @@ def report_view(request):
         "bookings_active": Booking.objects.filter(status="booked").count()})
 
 
-# ---------------------------------------------------------------- language switch EN / RU (texts: Askhat, booking/i18n.py)
+# ---------------------------------------------------------------- language switch EN / RU / KK / ZH (texts: Askhat, booking/i18n*.py)
 def set_lang(request, code):
-    request.session["lang"] = "ru" if code == "ru" else "en"
+    request.session["lang"] = code if code in CODES else "en"
     back = request.META.get("HTTP_REFERER") or ""
     return redirect(back if back.startswith(("http://" + request.get_host(), "https://" + request.get_host())) else "schedule")
 

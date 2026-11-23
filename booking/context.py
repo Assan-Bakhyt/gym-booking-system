@@ -1,7 +1,7 @@
 """Values every page needs for the navigation · Radmir"""
 from .services import get_role
 
-LANGUAGES = [("en", "EN"), ("ru", "RU")]
+LANGUAGES = [("en", "EN"), ("ru", "RU"), ("kk", "KZ"), ("zh", "中文")]
 
 
 def nav(request):

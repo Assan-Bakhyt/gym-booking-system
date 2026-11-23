@@ -164,6 +164,10 @@ RU = {
     "Current password is wrong": "Текущий пароль неверный", "The two new passwords are different": "Новые пароли не совпадают",
     "The new password must be different from the temporary one": "Новый пароль должен отличаться от временного",
     "Password changed.": "Пароль изменён.",
+    # week 13 · Ruslan: attendance from the pass scan
+    "Attendance is marked by the pass scan at the front desk. Change it only if somebody came without a scan.":
+        "Явка отмечается сканом пропуска на ресепшене. Меняй вручную, только если человек пришёл без скана.",
+    "pass scan": "скан пропуска", "auto, no scan": "авто, скана не было",
 }
 
 # texts with a changing part: {0}, {1} are the parts, each part is translated too

@@ -8,6 +8,8 @@ Business rules of the system (one place for all rules).
   activate_cash()     Ruslan  · front desk takes cash, pending membership becomes active
   delete_account()    Ruslan  · user deletes the account: closed, future bookings cancelled, history stays
   check_in()          Ruslan  · front desk scans the barcode: one counted visit per day
+                              (week 13) the scan also marks today's group classes as attended
+  close_finished_classes() Ruslan · class ended: booked + scan that day = attended, no scan = no-show
   create_staff()      Ruslan  · admin creates a trainer / front desk / manager account with a temporary password
   set_staff_active()  Ruslan  · block / unblock a staff account
   reset_staff_password() Ruslan · new temporary password
@@ -188,14 +190,56 @@ def check_in(staff, code):
         raise BookingError("NO_ACTIVE_MEMBERSHIP", "No active membership. Entry is not allowed")
     visit = GymVisit.objects.filter(user=user, day=today).first()
     if visit:
+        mark_by_scan(user)
         return visit, False
     if membership.visits_left() == 0:
         raise BookingError("NO_VISITS_LEFT", "No visits left on this membership")
     try:
         with transaction.atomic():
-            return GymVisit.objects.create(user=user, membership=membership, day=today, checked_by=staff), True
+            visit, counted = GymVisit.objects.create(user=user, membership=membership, day=today, checked_by=staff), True
     except IntegrityError:                # two scans in the same second: the constraint keeps one row
-        return GymVisit.objects.get(user=user, day=today), False
+        visit, counted = GymVisit.objects.get(user=user, day=today), False
+    mark_by_scan(user)
+    return visit, counted
+
+
+# ---------------------------------------------------------------- Ruslan (week 13): attendance from the pass scan
+SCAN_BEFORE_CLASS = timedelta(hours=2)     # a scan up to 2 hours before the start counts for the class
+
+
+def mark_by_scan(user):
+    """The member scanned the pass: his classes that run now or start within 2 hours are 'attended'.
+    The trainer does not need to call names any more. Returns how many bookings were marked."""
+    now = timezone.now()
+    n = 0
+    for b in (Booking.objects.select_for_update().select_related("session")
+              .filter(user=user, status="booked", session__start_time__lte=now + SCAN_BEFORE_CLASS,
+                      session__start_time__date=timezone.localdate())):
+        if b.session.start_time + timedelta(minutes=b.session.duration_min) >= now:
+            b.status, b.attendance_source = "attended", "scan"
+            b.save(update_fields=["status", "attendance_source"])
+            n += 1
+    return n
+
+
+@transaction.atomic
+def close_finished_classes():
+    """Runs when the trainer / report / front desk page opens and by `manage.py close_classes` on the server.
+    Every 'booked' place of an ended class: scan that day -> attended, no scan -> no-show."""
+    now = timezone.now()
+    marked = {"attended": 0, "no-show": 0}
+    for b in (Booking.objects.select_for_update().select_related("session")
+              .filter(status="booked", session__start_time__lt=now)):
+        end = b.session.start_time + timedelta(minutes=b.session.duration_min)
+        if end > now:
+            continue
+        day = timezone.localtime(b.session.start_time).date()
+        came = GymVisit.objects.filter(user_id=b.user_id, day=day).exists()
+        b.status = "attended" if came else "no-show"
+        b.attendance_source = "scan" if came else "auto"
+        b.save(update_fields=["status", "attendance_source"])
+        marked[b.status] += 1
+    return marked
 
 
 # ---------------------------------------------------------------- Bakhyt: trainer marks attendance
@@ -211,7 +255,7 @@ def mark_attendance(user, booking_id, status):
         raise BookingError("NOT_YOUR_CLASS", "You can mark attendance only in your own classes")
     if b.status == "cancelled":
         raise BookingError("CANNOT_MARK", "This booking was cancelled")
-    b.status = status
+    b.status, b.attendance_source = status, "trainer"
     b.save()
     return b
 

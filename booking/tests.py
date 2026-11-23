@@ -373,3 +373,30 @@ class GymTests(TestCase):
         self.client.post("/password/", {"current": password, "new": "manager123", "again": "manager123"})
         self.assertEqual(self.client.get("/report/").status_code, 200)
         self.assertEqual(self.client.get("/admin/booking/classsession/").status_code, 200)
+
+    # ---------------- Ruslan: attendance from the pass scan (FR24)
+    def test_ruslan_FR24_scan_marks_class_attended(self):
+        desk = self.new_user("desk@gym.kz", "reception")
+        b = book_class(self.m[0], self.soon.id)            # Boxing starts in 1 hour
+        y = book_class(self.m[0], self.yoga.id)            # Yoga in 2 days: not touched
+        check_in(desk, self.m[0].profile.code)
+        b.refresh_from_db(); y.refresh_from_db()
+        self.assertEqual((b.status, b.attendance_source), ("attended", "scan"))
+        self.assertEqual(y.status, "booked")
+
+    def test_ruslan_FR24_class_end_without_scan_is_no_show(self):
+        from .services import close_finished_classes
+        b1, b2 = book_class(self.m[0], self.soon.id), book_class(self.m[1], self.soon.id)
+        GymVisit.objects.create(user=self.m[1], membership=self.m[1].memberships.get(), day=date.today())
+        ClassSession.objects.filter(pk=self.soon.pk).update(start_time=timezone.now() - timedelta(hours=2))
+        self.assertEqual(close_finished_classes(), {"attended": 1, "no-show": 1})
+        b1.refresh_from_db(); b2.refresh_from_db()
+        self.assertEqual((b1.status, b1.attendance_source), ("no-show", "auto"))
+        self.assertEqual((b2.status, b2.attendance_source), ("attended", "scan"))
+
+    def test_ruslan_FR24_trainer_can_still_change(self):
+        t = self.new_user("t1@gym.kz", "trainer")
+        Trainer.objects.filter(full_name="Aliya").update(user=t)
+        b = book_class(self.m[0], self.soon.id)
+        b = mark_attendance(t, b.id, "attended")
+        self.assertEqual(b.attendance_source, "trainer")

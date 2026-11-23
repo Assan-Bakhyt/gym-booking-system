@@ -120,6 +120,10 @@ class Booking(models.Model):
     booked_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, choices=STATUS, default="booked")
     cancelled_at = models.DateTimeField(null=True, blank=True)       # Ruslan
+    # Week 13 · Ruslan: who set attended / no-show. "scan" = pass scanned at the front desk,
+    # "auto" = class ended without a scan, "trainer" = changed by hand
+    SOURCE = [("", "-"), ("scan", "pass scan"), ("auto", "auto, no scan"), ("trainer", "trainer")]
+    attendance_source = models.CharField(max_length=10, choices=SOURCE, blank=True, default="")
 
     class Meta:
         constraints = [

@@ -16,7 +16,7 @@ from .i18n import RU
 from .models import Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
 from .security import MAX_FAILS, WARN_FROM, attempts_left, client_ip, lock_seconds
 from .services import (STAFF_ROLES, BookingError, activate_cash, active_membership, book_class, buy_membership,
-                       cancel_booking, check_in, create_staff, delete_account, find_member, get_role, mark_attendance,
+                       cancel_booking, check_in, close_finished_classes, create_staff, delete_account, find_member, get_role, mark_attendance,
                        register_member, reset_staff_password, set_staff_active)
 
 HOME = {"member": "pass", "trainer": "trainer", "reception": "desk", "admin": "report"}
@@ -261,6 +261,7 @@ def workouts_view(request):
 # ---------------------------------------------------------------- trainer: own classes, attendance
 @role_required("trainer")
 def trainer_view(request):
+    close_finished_classes()                  # Ruslan: ended classes get attended / no-show from the scans
     sessions = ClassSession.objects.filter(start_time__gt=timezone.now() - timedelta(days=1)).select_related("trainer")
     if get_role(request.user) != "admin":
         sessions = sessions.filter(trainer__user=request.user)      # only own classes
@@ -334,6 +335,7 @@ def desk_activate(request, membership_id):
 @staff_member_required
 def report_view(request):
     """Nizhat: which classes lose places because people book and do not come + basic statistics."""
+    close_finished_classes()
     rows = (ClassSession.objects.values("class_name")
             .annotate(total=Count("bookings", filter=~Q(bookings__status="cancelled")),
                       no_shows=Count("bookings", filter=Q(bookings__status="no-show")),

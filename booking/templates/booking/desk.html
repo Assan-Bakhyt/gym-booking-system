@@ -1,7 +1,7 @@
 {% extends "booking/base.html" %}{% block title %}Front desk · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
 <div class="split" style="align-items:flex-end"><h1 class="display grow">Front desk</h1>
 <form method="get" class="side form"><label>Scan the barcode or type the code / email
-<input name="code" value="{{ code }}" inputmode="numeric" autofocus autocomplete="off" placeholder="10000001"></label><button class="btn wide">Find member</button></form></div>
+<input name="code" value="{{ code }}" inputmode="numeric" data-autofocus-desktop autocomplete="off" placeholder="10000001"></label><button class="btn wide">Find member</button></form></div>
 
 {% if member %}<section class="split">
 <div class="grow card"><div class="between"><span class="tag">Member · {{ member.profile.code }}</span>

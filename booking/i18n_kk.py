@@ -451,6 +451,7 @@ KK = {
     "October": "Қазан",
     "November": "Қараша",
     "December": "Желтоқсан",
+    "Account": "Аккаунт",
 }
 
 # texts with a changing part, same order as RULES in i18n.py

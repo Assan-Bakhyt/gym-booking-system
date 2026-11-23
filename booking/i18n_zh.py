@@ -451,6 +451,7 @@ ZH = {
     "October": "十月",
     "November": "十一月",
     "December": "十二月",
+    "Account": "账户",
 }
 
 # texts with a changing part, same order as RULES in i18n.py

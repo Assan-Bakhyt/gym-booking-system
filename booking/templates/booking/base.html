@@ -1,7 +1,8 @@
 {% load static %}<!DOCTYPE html><html lang="{{ lang }}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0B0B0C">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0B0B0C">
 <title>{% block title %}QUAT gym{% endblock %}</title>
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="{% static 'booking/icons/mark.svg' %}" type="image/svg+xml">
 <link rel="icon" href="{% static 'booking/icons/icon-192.png' %}" sizes="192x192">
 <link rel="apple-touch-icon" href="{% static 'booking/icons/apple-touch-icon.png' %}">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -11,7 +12,10 @@
 <link rel="stylesheet" href="{% static 'booking/app.css' %}"></head>
 <body>{% with n=request.resolver_match.url_name %}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<symbol id="i-home" viewBox="0 0 24 24"><path fill="currentColor" d="M7 3h10l5 9-5 9H7l-5-9z"/></symbol>
+<symbol id="i-mark" viewBox="0 0 64 64"><g transform="skewX(-14) translate(9 0)" fill="currentColor"><rect x="8" y="34" width="9" height="22"/><rect x="21" y="24" width="9" height="32"/><rect x="34" y="14" width="9" height="42"/><rect x="47" y="6" width="9" height="50" fill="#D7192A"/></g></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></g></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></g></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></g><g fill="currentColor"><circle cx="8" cy="14" r="1.2"/><circle cx="12" cy="14" r="1.2"/><circle cx="16" cy="14" r="1.2"/><circle cx="8" cy="17.5" r="1.2"/><circle cx="12" cy="17.5" r="1.2"/></g></symbol>
 <symbol id="i-code" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 6v12M7.5 6v12M10.5 6v12M14 6v12M17 6v12M20 6v12"/></symbol>
 <symbol id="i-flame" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-3 1.5-4.5 2.5-5.5.2 2 1 3 2 3.5C10 8 11 5 12 2zm0 18a2.6 2.6 0 0 0 2.6-2.6c0-2-1.6-2.6-2.1-4.4-1 1.1-3.1 2.4-3.1 4.4A2.6 2.6 0 0 0 12 20z"/></symbol>
@@ -27,65 +31,27 @@
 <symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.3 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></symbol>
 </svg>
 <header class="top"><div class="wrap">
-<a class="brand" href="{% if role == 'member' %}{% url 'home' %}{% else %}{% url 'schedule' %}{% endif %}"><i aria-hidden="true"></i>QUAT</a>
-<nav class="nav" aria-label="Main">
-{% if role == "member" %}
-<a href="{% url 'home' %}" class="{% if n == 'home' %}on{% endif %}">Home</a>
-<a href="{% url 'schedule' %}" class="{% if n == 'schedule' or n == 'my_bookings' %}on{% endif %}">Classes</a>
-<a href="{% url 'pass' %}" class="{% if n == 'pass' %}on{% endif %}">My pass</a>
-<a href="{% url 'flames' %}" class="{% if n == 'flames' %}on{% endif %}">Flames</a>
-<a href="{% url 'workouts' %}" class="{% if n == 'workouts' %}on{% endif %}">Workouts</a>
-<a href="{% url 'profile' %}" class="{% if n == 'profile' or n == 'plans' or n == 'checkout' %}on{% endif %}">Profile</a>
-{% elif role == "trainer" %}
-<a href="{% url 'trainer' %}" class="{% if n == 'trainer' %}on{% endif %}">My classes</a>
-<a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a>
-<a href="{% url 'profile' %}" class="{% if n == 'profile' %}on{% endif %}">Profile</a>
-{% elif role == "reception" %}
-<a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}">Front desk</a>
-<a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a>
-<a href="{% url 'profile' %}" class="{% if n == 'profile' %}on{% endif %}">Profile</a>
-{% elif role == "admin" %}
-<a href="{% url 'report' %}" class="{% if n == 'report' %}on{% endif %}">Reports</a>
-<a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}">Front desk</a>
-<a href="{% url 'trainer' %}" class="{% if n == 'trainer' %}on{% endif %}">Attendance</a>
-<a href="{% url 'staff' %}" class="{% if n == 'staff' %}on{% endif %}">Staff</a>
-<a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a>
-<a href="/admin/">Admin panel</a>
-{% else %}
-<a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Classes</a>
-<a href="{% url 'trainers' %}" class="{% if n == 'trainers' %}on{% endif %}">Trainers</a>
-<a href="{% url 'plans' %}" class="{% if n == 'plans' %}on{% endif %}">Membership</a>
-{% endif %}
-</nav>
+<a class="brand" href="{% if role == 'member' %}{% url 'home' %}{% else %}{% url 'schedule' %}{% endif %}" aria-label="QUAT gym"><svg class="logo" aria-hidden="true"><use href="#i-mark"/></svg>QUAT</a>
 <div class="who">
-<span class="lang" role="group" aria-label="Language">{% for code, label in languages %}<a href="{% url 'set_lang' code %}" class="{% if lang == code %}on{% endif %}">{{ label }}</a>{% endfor %}</span>
-{% if user.is_authenticated %}<a class="bell" href="{% url 'notifications' %}" aria-label="Notifications"><svg width="22" height="22" aria-hidden="true"><use href="#i-bell"/></svg>{% if unread %}<b>{{ unread }}</b>{% endif %}</a>
-<span class="tag hide-m">{{ role }} · {{ user.get_full_name|default:user.username }}</span>
-<a class="btn ghost sm hide-m" href="{% url 'logout' %}">Log out</a>
-{% else %}<a class="btn ghost sm" href="{% url 'login' %}">Log in</a><a class="btn sm hide-m" href="{% url 'register' %}">Join</a>{% endif %}
+<details class="menu" id="langmenu"><summary class="iconbtn wide" aria-label="Language"><svg width="20" height="20" aria-hidden="true"><use href="#i-globe"/></svg><span class="mono">{{ lang_label }}</span><svg class="chev" width="14" height="14" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+<div class="pop glass" role="menu">{% for code, short, name in languages %}<a role="menuitem" href="{% url 'set_lang' code %}" class="{% if lang == code %}on{% endif %}" lang="{{ code }}"><span class="mono">{{ short }}</span><span class="nt">{{ name }}</span>{% if lang == code %}<i aria-hidden="true">✓</i>{% endif %}</a>{% endfor %}</div></details>
+{% if user.is_authenticated %}<a class="bell iconbtn" href="{% url 'notifications' %}" aria-label="Notifications"><svg width="22" height="22" aria-hidden="true"><use href="#i-bell"/></svg>{% if unread %}<b>{{ unread }}</b>{% endif %}</a>
+<details class="menu" id="usermenu"><summary class="avatar-sm" aria-label="Account">{{ initials }}</summary>
+<div class="pop glass" role="menu"><div class="me"><strong>{{ user.get_full_name|default:user.username }}</strong><span class="tag">{{ role }}</span></div>
+{% if role != "admin" %}<a role="menuitem" href="{% url 'profile' %}">Profile</a>{% endif %}
+{% if role == "admin" %}<a role="menuitem" href="/admin/">Admin panel</a>{% endif %}
+<a role="menuitem" href="{% url 'password_change' %}">Change password</a>
+<a role="menuitem" href="{% url 'logout' %}" class="danger">Log out</a></div></details>
+{% else %}<a class="btn sm" href="{% url 'register' %}">Join</a>{% endif %}
 </div></div></header>
 {% if messages %}<div class="msgs" role="status">{% for m in messages %}<div class="msg {{ m.tags }}"><div class="wrap">{{ m }}</div></div>{% endfor %}</div>{% endif %}
 {% block hero %}{% endblock %}
 <main><div class="wrap">{% block content %}{% endblock %}</div></main>
 <footer><div class="wrap"><span class="tag">QUAT gym · Gym Booking System · Team 10 · BIS · test data</span></div></footer>
 
-<nav class="tabbar glass" aria-label="Tabs">
-{% if role == "member" %}
-<a href="{% url 'home' %}" class="{% if n == 'home' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-home"/></svg>Home</a>
-<a href="{% url 'schedule' %}" class="{% if n == 'schedule' or n == 'my_bookings' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-cal"/></svg>Classes</a>
-<a href="{% url 'pass' %}" class="main {% if n == 'pass' %}on{% endif %}" aria-label="My pass, barcode"><b><svg aria-hidden="true"><use href="#i-code"/></svg></b>Pass</a>
-<a href="{% url 'flames' %}" class="{% if n == 'flames' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-flame"/></svg>Flames</a>
-<a href="{% url 'profile' %}" class="{% if n == 'profile' or n == 'plans' or n == 'checkout' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-user"/></svg>Profile</a>
-{% elif role == "trainer" %}
-<a href="{% url 'trainer' %}" class="{% if n == 'trainer' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-whistle"/></svg>My classes</a><a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-cal"/></svg>Schedule</a><a href="{% url 'profile' %}" class="{% if n == 'profile' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-user"/></svg>Profile</a>
-{% elif role == "reception" %}
-<a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-code"/></svg>Front desk</a><a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-cal"/></svg>Schedule</a><a href="{% url 'profile' %}" class="{% if n == 'profile' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-user"/></svg>Profile</a>
-{% elif role == "admin" %}
-<a href="{% url 'report' %}" class="{% if n == 'report' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-chart"/></svg>Reports</a><a href="{% url 'staff' %}" class="{% if n == 'staff' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-whistle"/></svg>Staff</a><a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-code"/></svg>Desk</a><a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-cal"/></svg>Schedule</a>
-{% else %}
-<a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-cal"/></svg>Classes</a><a href="{% url 'plans' %}" class="{% if n == 'plans' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-card"/></svg>Membership</a><a href="{% url 'login' %}" class="{% if n == 'login' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-user"/></svg>Log in</a><a href="{% url 'register' %}" class="{% if n == 'register' %}on{% endif %}"><svg aria-hidden="true"><use href="#i-flame"/></svg>Join</a>
-{% endif %}
+<nav class="tabbar glass" aria-label="Tabs" style="--n:{{ tabs|length }}"><span class="lens" aria-hidden="true"></span>
+{% for t in tabs %}<a href="{{ t.url }}" draggable="false" class="{% if t.on %}on{% endif %}{% if t.main %} main{% endif %}" {% if t.on %}aria-current="page"{% endif %}>{% if t.main %}<b><svg aria-hidden="true"><use href="#i-{{ t.icon }}"/></svg></b>{% else %}<svg aria-hidden="true"><use href="#i-{{ t.icon }}"/></svg>{% endif %}<span>{{ t.label }}</span></a>{% endfor %}
 </nav>
 {% endwith %}
-<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<script src="{% static 'booking/app.js' %}" defer></script>
 </body></html>

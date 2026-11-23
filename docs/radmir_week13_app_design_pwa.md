@@ -31,3 +31,15 @@ Clubs map and city choice (one gym), marketplace, Gym Buddy, community / likes, 
 
 ## Tests
 `test_radmir_FR20_pwa_files`, `test_radmir_FR20_member_tabs`, the full Russian translation test now checks the new pages too.
+
+## Update after the review (week 13, step 18)
+| Problem | Fix |
+|---|---|
+| Admin opened Staff -> the bottom bar became the guest bar with "Log in", pressing it logged him out | the Staff page sent a variable called `role` (the filter) that replaced the user role in the template. Renamed to `role_filter`. Tabs are now defined once per role in `booking/context.py TABS`, so the bar is the same on every page. Test `test_radmir_FR20_same_tab_bar_on_every_page` |
+| Two different menus (top links + bottom bar) | ONE navigation: the floating Liquid Glass tab bar, on the phone and on the computer. The header has only the logo, language, notifications and the account menu |
+| Tab bar | Apple style "lens": a lighter glass drop under the active tab. Hold and drag it to another tab, release = open it (`static/booking/app.js`). The tab bar stays still when pages change (View Transitions) |
+| 4 language buttons | one button with a globe and a drop-down glass menu (EN · RU · KZ · 中文) |
+| Hexagon on Home looked like the Invictus logo | our own logo: four rising slanted bars, the last one red (progress, "quattro"). Used in the header, the Home tab, the favicon and the app icons |
+| Scrollbars | thin dark scrollbars, red on hover |
+| PWA felt like a site: moved left / right, pinch zoom, keyboard opened by itself | no horizontal overflow (`overflow-x: clip`), no pinch and no double tap zoom, fields 16px+ so iPhone does not zoom in, no autofocus on phones (the barcode field at the desk gets the focus only with a mouse / scanner), no rubber band, no text selection on buttons |
+| Phones kept the old css from the cache | service worker cache version `quat-v2`: a new version clears the old files |

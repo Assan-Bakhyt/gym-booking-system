@@ -1,14 +1,52 @@
-"""Values every page needs for the navigation · Radmir"""
+"""Values every page needs for the navigation · Radmir
+
+Week 13 (2): ONE tab bar for the whole site. The tabs of a role are defined here once, so the bar never
+changes when you move between pages (before, a page could overwrite the variable "role" and the guest
+bar with "Log in" appeared for the admin on /staff/).
+"""
+from django.urls import reverse
+
 from .services import get_role
 
-LANGUAGES = [("en", "EN"), ("ru", "RU"), ("kk", "KZ"), ("zh", "中文")]
+LANGUAGES = [("en", "EN", "English"), ("ru", "RU", "Русский"), ("kk", "KZ", "Қазақша"), ("zh", "中文", "中文")]
+
+# (url name, label, icon, big center button, url names that light this tab)
+TABS = {
+    "member": [("home", "Home", "mark", False, ("home", "workouts", "trainers")),
+               ("schedule", "Classes", "cal", False, ("schedule", "my_bookings")),
+               ("pass", "Pass", "code", True, ("pass",)),
+               ("flames", "Flames", "flame", False, ("flames",)),
+               ("profile", "Profile", "user", False, ("profile", "plans", "checkout", "notifications", "password_change"))],
+    "trainer": [("trainer", "Attendance", "check", False, ("trainer",)),
+                ("schedule", "Schedule", "cal", False, ("schedule", "trainers")),
+                ("profile", "Profile", "user", False, ("profile", "notifications", "password_change"))],
+    "reception": [("desk", "Desk", "code", False, ("desk",)),
+                  ("schedule", "Schedule", "cal", False, ("schedule", "trainers")),
+                  ("profile", "Profile", "user", False, ("profile", "notifications", "password_change"))],
+    "admin": [("report", "Reports", "chart", False, ("report",)),
+              ("desk", "Desk", "code", False, ("desk",)),
+              ("staff", "Staff", "whistle", False, ("staff", "password_change", "profile", "notifications")),
+              ("trainer", "Attendance", "check", False, ("trainer",)),
+              ("schedule", "Schedule", "cal", False, ("schedule", "trainers", "my_bookings"))],
+    "guest": [("schedule", "Classes", "cal", False, ("schedule",)),
+              ("plans", "Plans", "card", False, ("plans", "checkout")),
+              ("trainers", "Trainers", "whistle", False, ("trainers",)),
+              ("login", "Log in", "user", False, ("login", "register"))],
+}
 
 
 def nav(request):
     role = get_role(request.user)
-    gender = ""
+    gender, initials = "", ""
     if request.user.is_authenticated:
         profile = getattr(request.user, "profile", None)
         gender = profile.gender if profile else ""
+        initials = "".join(w[:1] for w in request.user.get_full_name().split()[:2]).upper() or request.user.username[:1].upper()
+    current = getattr(request.resolver_match, "url_name", "") or ""
+    tabs = [{"url": reverse(name), "label": label, "icon": icon, "main": main, "on": current in names}
+            for name, label, icon, main, names in TABS[role]]
     unread = request.user.notifications.filter(read_at__isnull=True).count() if request.user.is_authenticated else 0
-    return {"languages": LANGUAGES, "unread": unread, "role": role, "photo": "f" if gender == "f" else "m", "lang": request.session.get("lang", "en")}
+    lang = request.session.get("lang", "en")
+    return {"languages": LANGUAGES, "lang_label": dict((c, s) for c, s, _ in LANGUAGES).get(lang, "EN"),
+            "unread": unread, "role": role, "tabs": tabs, "initials": initials,
+            "photo": "f" if gender == "f" else "m", "lang": lang}

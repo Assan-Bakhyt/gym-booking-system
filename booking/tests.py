@@ -267,7 +267,7 @@ class GymTests(TestCase):
         import re
         self.client.login(username="m1@gym.kz", password="gym12345")
         self.client.get(f"/lang/{lang}/")
-        allowed = {"QUAT", "Email", "CVC", "Kaspi.kz", "Visa, Mastercard", "EN", "RU", "BIS", "Aliya", "Monthly"}  # last two: names from this test
+        allowed = {"English", "QUAT", "Email", "CVC", "Kaspi.kz", "Visa, Mastercard", "EN", "RU", "BIS", "Aliya", "Monthly"}  # last two: names from this test
         for url in ("/", "/home/", "/pass/", "/flames/", "/profile/", "/profile/?tab=membership", "/profile/?tab=edit",
                     "/my/", "/plans/", "/workouts/", "/trainers/", "/notifications/", "/offline/"):
             html = self.client.get(url).content.decode()
@@ -701,3 +701,20 @@ class GymTests(TestCase):
         self.assertEqual(set(RU), set(ZH))
         self.assertEqual(len(RULES), len(RULES_KK))
         self.assertEqual(len(RULES), len(RULES_ZH))
+
+
+    # ---------------- Radmir: one tab bar for every page of a role (bug: /staff/ showed the guest bar)
+    def test_radmir_FR20_same_tab_bar_on_every_page(self):
+        import re
+        User.objects.create_superuser("admin", "a@a.kz", "admin12345")
+        self.client.login(username="admin", password="admin12345")
+        bars = set()
+        for url in ("/report/", "/staff/", "/staff/?role=trainer", "/desk/", "/trainer/", "/", "/password/"):
+            html = self.client.get(url).content.decode()
+            bar = re.search(r'<nav class="tabbar.*?</nav>', html, re.S).group(0)
+            bars.add(tuple(re.findall(r'href="([^"]+)"', bar)))
+            self.assertNotIn("/login/", bar, url)
+        self.assertEqual(len(bars), 1)                        # the same tabs everywhere
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        html = self.client.get("/flames/").content.decode()
+        self.assertIn('aria-current="page"', re.search(r'<nav class="tabbar.*?</nav>', html, re.S).group(0))

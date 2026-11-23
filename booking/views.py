@@ -529,16 +529,16 @@ def staff_view(request):
             messages.success(request, "Staff account created.")
         except BookingError as e:
             messages.error(request, e.message)
-    role = request.GET.get("role", "")
+    role_filter = request.GET.get("role", "")   # do not call it "role": that name is the user role in every template
     staff = (User.objects.filter(profile__role__in=STAFF_ROLES).select_related("profile", "trainer")
              .order_by("-is_active", "profile__role", "first_name"))
-    if role in STAFF_ROLES:
-        staff = staff.filter(profile__role=role)
+    if role_filter in STAFF_ROLES:
+        staff = staff.filter(profile__role=role_filter)
     counts = {r: User.objects.filter(profile__role=r, is_active=True).count() for r in STAFF_ROLES}
     for u in staff:
         u.role_label = STAFF_LABEL[u.profile.role]
     return render(request, "booking/staff.html", {
-        "staff": staff, "created": created, "role": role, "counts": counts, "labels": STAFF_LABEL,
+        "staff": staff, "created": created, "role_filter": role_filter, "counts": counts, "labels": STAFF_LABEL,
         "form": request.POST if request.method == "POST" and not created else {}})
 
 

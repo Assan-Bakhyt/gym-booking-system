@@ -198,7 +198,7 @@ RU = {
         "Собирай огоньки за каждый день в зале, держи недельный стрик и борись за бесплатный месяц.",
     "Workouts for your goal": "Тренировки под твою цель", "Push": "Жим", "Pull": "Тяга", "Legs": "Ноги",
     "Chest, shoulders, triceps": "Грудь, плечи, трицепс", "Back, biceps": "Спина, бицепс", "Legs and glutes": "Ноги и ягодицы",
-    "Maybe today?": "Может, сегодня?", "App": "Приложение", "Install QUAT on the home screen": "Установи QUAT на главный экран", "Install": "Установить",
+    "Maybe today?": "Может, сегодня?", "App": "Приложение", "Install QUAT on the home screen": "Установи QUAT на главный экран", "Install": "Установить", "Account": "Аккаунт",
     "iPhone: Share → Add to Home Screen. Android: the button installs it.":
         "iPhone: Поделиться → На экран «Домой». Android: установка по кнопке.",
     "Quick actions": "Быстрые действия", "No membership": "Нет абонемента", "Almaty": "Алматы", "Start today": "Начни сегодня",

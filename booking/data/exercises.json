@@ -1,0 +1,796 @@
+{
+ "version": 1,
+ "author": "Askhat Aushet (AI research, week 13)",
+ "scale": "tier 1..5 per goal: 5 = best choice for this goal, 1 = only as a filler",
+ "goals": [
+  "lose",
+  "muscle",
+  "fit",
+  "strength"
+ ],
+ "prescription": {
+  "lose": [
+   "3 x 12-15, rest 45-60 s",
+   "20-30 min, intervals 30 s hard / 60 s easy"
+  ],
+  "muscle": [
+   "4 x 8-12, rest 60-90 s",
+   "10 min easy, as warm-up"
+  ],
+  "fit": [
+   "3 x 10-12, rest 60 s",
+   "20 min steady"
+  ],
+  "strength": [
+   "5 x 3-5, rest 2-3 min",
+   "10 min easy, as warm-up"
+  ]
+ },
+ "exercises": [
+  {
+   "id": "back_squat",
+   "name": {
+    "en": "Barbell back squat",
+    "ru": "Приседания со штангой",
+    "kk": "Штангамен отырып-тұру",
+    "zh": "杠铃深蹲"
+   },
+   "group": "legs",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 5
+   }
+  },
+  {
+   "id": "goblet_squat",
+   "name": {
+    "en": "Goblet squat",
+    "ru": "Гоблет-присед с гантелью",
+    "kk": "Гантельмен гоблет-отырып-тұру",
+    "zh": "高脚杯深蹲"
+   },
+   "group": "legs",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 3,
+    "fit": 5,
+    "strength": 2
+   }
+  },
+  {
+   "id": "romanian_deadlift",
+   "name": {
+    "en": "Romanian deadlift",
+    "ru": "Румынская тяга",
+    "kk": "Румын тартылысы",
+    "zh": "罗马尼亚硬拉"
+   },
+   "group": "legs",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 4
+   }
+  },
+  {
+   "id": "deadlift",
+   "name": {
+    "en": "Deadlift",
+    "ru": "Становая тяга",
+    "kk": "Становой тартылыс",
+    "zh": "传统硬拉"
+   },
+   "group": "legs",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 4,
+    "fit": 3,
+    "strength": 5
+   }
+  },
+  {
+   "id": "leg_press",
+   "name": {
+    "en": "Leg press",
+    "ru": "Жим ногами",
+    "kk": "Аяқпен жим",
+    "zh": "腿举"
+   },
+   "group": "legs",
+   "equipment": "machine",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 3,
+    "strength": 3
+   }
+  },
+  {
+   "id": "walking_lunge",
+   "name": {
+    "en": "Walking lunges",
+    "ru": "Выпады в ходьбе",
+    "kk": "Жүріп алға адымдау (выпад)",
+    "zh": "行进弓步"
+   },
+   "group": "legs",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 4,
+    "fit": 4,
+    "strength": 3
+   }
+  },
+  {
+   "id": "bulgarian_split_squat",
+   "name": {
+    "en": "Bulgarian split squat",
+    "ru": "Болгарские сплит-приседания",
+    "kk": "Болгар сплит-отырып-тұру",
+    "zh": "保加利亚分腿蹲"
+   },
+   "group": "legs",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 4
+   }
+  },
+  {
+   "id": "hip_thrust",
+   "name": {
+    "en": "Hip thrust",
+    "ru": "Ягодичный мост со штангой",
+    "kk": "Штангамен жамбас көпірі",
+    "zh": "杠铃臀推"
+   },
+   "group": "legs",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 5,
+    "fit": 3,
+    "strength": 4
+   }
+  },
+  {
+   "id": "leg_extension",
+   "name": {
+    "en": "Leg extension",
+    "ru": "Разгибание ног в тренажёре",
+    "kk": "Тренажерде аяқты жазу",
+    "zh": "腿屈伸"
+   },
+   "group": "legs",
+   "equipment": "machine",
+   "tier": {
+    "lose": 2,
+    "muscle": 3,
+    "fit": 2,
+    "strength": 1
+   }
+  },
+  {
+   "id": "leg_curl",
+   "name": {
+    "en": "Lying leg curl",
+    "ru": "Сгибание ног лёжа",
+    "kk": "Жатып аяқты бүгу",
+    "zh": "俯卧腿弯举"
+   },
+   "group": "legs",
+   "equipment": "machine",
+   "tier": {
+    "lose": 2,
+    "muscle": 4,
+    "fit": 2,
+    "strength": 2
+   }
+  },
+  {
+   "id": "calf_raise",
+   "name": {
+    "en": "Standing calf raise",
+    "ru": "Подъём на носки стоя",
+    "kk": "Тұрып аяқ ұшына көтерілу",
+    "zh": "站姿提踵"
+   },
+   "group": "legs",
+   "equipment": "machine",
+   "tier": {
+    "lose": 1,
+    "muscle": 3,
+    "fit": 2,
+    "strength": 1
+   }
+  },
+  {
+   "id": "step_up",
+   "name": {
+    "en": "Step-ups",
+    "ru": "Зашагивания на тумбу",
+    "kk": "Тұғырға адымдау",
+    "zh": "负重登阶"
+   },
+   "group": "legs",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 3,
+    "fit": 4,
+    "strength": 3
+   }
+  },
+  {
+   "id": "bench_press",
+   "name": {
+    "en": "Barbell bench press",
+    "ru": "Жим штанги лёжа",
+    "kk": "Жатып штанга жиму",
+    "zh": "杠铃卧推"
+   },
+   "group": "push",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 5
+   }
+  },
+  {
+   "id": "incline_db_press",
+   "name": {
+    "en": "Incline dumbbell press",
+    "ru": "Жим гантелей на наклонной скамье",
+    "kk": "Көлбеу орындықта гантель жиму",
+    "zh": "上斜哑铃卧推"
+   },
+   "group": "push",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 5,
+    "fit": 3,
+    "strength": 3
+   }
+  },
+  {
+   "id": "overhead_press",
+   "name": {
+    "en": "Overhead press",
+    "ru": "Жим штанги стоя",
+    "kk": "Тұрып штанга жиму",
+    "zh": "站姿杠铃推举"
+   },
+   "group": "push",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 4,
+    "strength": 5
+   }
+  },
+  {
+   "id": "db_shoulder_press",
+   "name": {
+    "en": "Seated dumbbell press",
+    "ru": "Жим гантелей сидя",
+    "kk": "Отырып гантель жиму",
+    "zh": "坐姿哑铃推举"
+   },
+   "group": "push",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 3,
+    "strength": 4
+   }
+  },
+  {
+   "id": "push_up",
+   "name": {
+    "en": "Push-ups",
+    "ru": "Отжимания от пола",
+    "kk": "Еденнен итерілу",
+    "zh": "俯卧撑"
+   },
+   "group": "push",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 4,
+    "muscle": 3,
+    "fit": 5,
+    "strength": 2
+   }
+  },
+  {
+   "id": "dips",
+   "name": {
+    "en": "Dips",
+    "ru": "Отжимания на брусьях",
+    "kk": "Брусьяда итерілу",
+    "zh": "双杠臂屈伸"
+   },
+   "group": "push",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 3,
+    "strength": 4
+   }
+  },
+  {
+   "id": "lateral_raise",
+   "name": {
+    "en": "Lateral raise",
+    "ru": "Махи гантелями в стороны",
+    "kk": "Гантельді екі жаққа көтеру",
+    "zh": "哑铃侧平举"
+   },
+   "group": "push",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 1,
+    "muscle": 4,
+    "fit": 2,
+    "strength": 1
+   }
+  },
+  {
+   "id": "triceps_pushdown",
+   "name": {
+    "en": "Triceps pushdown",
+    "ru": "Разгибание рук на блоке",
+    "kk": "Блокта қолды жазу",
+    "zh": "绳索下压"
+   },
+   "group": "push",
+   "equipment": "cable",
+   "tier": {
+    "lose": 1,
+    "muscle": 3,
+    "fit": 2,
+    "strength": 1
+   }
+  },
+  {
+   "id": "pull_up",
+   "name": {
+    "en": "Pull-ups",
+    "ru": "Подтягивания",
+    "kk": "Турникке тартылу",
+    "zh": "引体向上"
+   },
+   "group": "pull",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 4,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 5
+   }
+  },
+  {
+   "id": "lat_pulldown",
+   "name": {
+    "en": "Lat pulldown",
+    "ru": "Тяга верхнего блока",
+    "kk": "Жоғарғы блокты тарту",
+    "zh": "高位下拉"
+   },
+   "group": "pull",
+   "equipment": "cable",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 4,
+    "strength": 3
+   }
+  },
+  {
+   "id": "barbell_row",
+   "name": {
+    "en": "Barbell row",
+    "ru": "Тяга штанги в наклоне",
+    "kk": "Еңкейіп штанга тарту",
+    "zh": "杠铃划船"
+   },
+   "group": "pull",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 4
+   }
+  },
+  {
+   "id": "db_row",
+   "name": {
+    "en": "One-arm dumbbell row",
+    "ru": "Тяга гантели одной рукой",
+    "kk": "Бір қолмен гантель тарту",
+    "zh": "单臂哑铃划船"
+   },
+   "group": "pull",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 4,
+    "strength": 3
+   }
+  },
+  {
+   "id": "seated_cable_row",
+   "name": {
+    "en": "Seated cable row",
+    "ru": "Горизонтальная тяга блока",
+    "kk": "Отырып блокты тарту",
+    "zh": "坐姿绳索划船"
+   },
+   "group": "pull",
+   "equipment": "cable",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 4,
+    "strength": 3
+   }
+  },
+  {
+   "id": "face_pull",
+   "name": {
+    "en": "Face pull",
+    "ru": "Тяга каната к лицу",
+    "kk": "Арқанды бетке тарту",
+    "zh": "绳索面拉"
+   },
+   "group": "pull",
+   "equipment": "cable",
+   "tier": {
+    "lose": 2,
+    "muscle": 3,
+    "fit": 4,
+    "strength": 2
+   }
+  },
+  {
+   "id": "biceps_curl",
+   "name": {
+    "en": "Dumbbell biceps curl",
+    "ru": "Сгибание рук с гантелями",
+    "kk": "Гантельмен қолды бүгу",
+    "zh": "哑铃弯举"
+   },
+   "group": "pull",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 1,
+    "muscle": 3,
+    "fit": 2,
+    "strength": 1
+   }
+  },
+  {
+   "id": "plank",
+   "name": {
+    "en": "Plank",
+    "ru": "Планка",
+    "kk": "Планка",
+    "zh": "平板支撑"
+   },
+   "group": "core",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 2,
+    "muscle": 2,
+    "fit": 5,
+    "strength": 3
+   }
+  },
+  {
+   "id": "hanging_leg_raise",
+   "name": {
+    "en": "Hanging leg raise",
+    "ru": "Подъём ног в висе",
+    "kk": "Ілініп тұрып аяқ көтеру",
+    "zh": "悬垂举腿"
+   },
+   "group": "core",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 3,
+    "muscle": 3,
+    "fit": 4,
+    "strength": 3
+   }
+  },
+  {
+   "id": "dead_bug",
+   "name": {
+    "en": "Dead bug",
+    "ru": "Мёртвый жук",
+    "kk": "«Өлі қоңыз» жаттығуы",
+    "zh": "死虫式"
+   },
+   "group": "core",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 2,
+    "muscle": 1,
+    "fit": 5,
+    "strength": 2
+   }
+  },
+  {
+   "id": "cable_crunch",
+   "name": {
+    "en": "Cable crunch",
+    "ru": "Скручивания на блоке",
+    "kk": "Блокта бүгілу",
+    "zh": "绳索卷腹"
+   },
+   "group": "core",
+   "equipment": "cable",
+   "tier": {
+    "lose": 2,
+    "muscle": 3,
+    "fit": 2,
+    "strength": 1
+   }
+  },
+  {
+   "id": "pallof_press",
+   "name": {
+    "en": "Pallof press",
+    "ru": "Жим Паллофа",
+    "kk": "Паллоф жимы",
+    "zh": "抗旋转推举"
+   },
+   "group": "core",
+   "equipment": "cable",
+   "tier": {
+    "lose": 2,
+    "muscle": 2,
+    "fit": 4,
+    "strength": 3
+   }
+  },
+  {
+   "id": "hiit_bike",
+   "name": {
+    "en": "Air bike intervals",
+    "ru": "Интервалы на велотренажёре",
+    "kk": "Велотренажердегі интервалдар",
+    "zh": "风扇单车间歇"
+   },
+   "group": "cardio",
+   "equipment": "machine",
+   "tier": {
+    "lose": 5,
+    "muscle": 1,
+    "fit": 4,
+    "strength": 1
+   }
+  },
+  {
+   "id": "rowing_machine",
+   "name": {
+    "en": "Rowing machine",
+    "ru": "Гребной тренажёр",
+    "kk": "Есу тренажері",
+    "zh": "划船机"
+   },
+   "group": "cardio",
+   "equipment": "machine",
+   "tier": {
+    "lose": 5,
+    "muscle": 2,
+    "fit": 5,
+    "strength": 2
+   }
+  },
+  {
+   "id": "incline_walk",
+   "name": {
+    "en": "Incline treadmill walk",
+    "ru": "Ходьба в горку на дорожке",
+    "kk": "Жолақта еңіске қарай жүру",
+    "zh": "跑步机坡度快走"
+   },
+   "group": "cardio",
+   "equipment": "machine",
+   "tier": {
+    "lose": 4,
+    "muscle": 1,
+    "fit": 5,
+    "strength": 1
+   }
+  },
+  {
+   "id": "jump_rope",
+   "name": {
+    "en": "Jump rope",
+    "ru": "Скакалка",
+    "kk": "Секіртпе",
+    "zh": "跳绳"
+   },
+   "group": "cardio",
+   "equipment": "other",
+   "tier": {
+    "lose": 5,
+    "muscle": 1,
+    "fit": 4,
+    "strength": 1
+   }
+  },
+  {
+   "id": "burpees",
+   "name": {
+    "en": "Burpees",
+    "ru": "Бёрпи",
+    "kk": "Бёрпи",
+    "zh": "波比跳"
+   },
+   "group": "cardio",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 5,
+    "muscle": 2,
+    "fit": 4,
+    "strength": 1
+   }
+  },
+  {
+   "id": "running",
+   "name": {
+    "en": "Running",
+    "ru": "Бег",
+    "kk": "Жүгіру",
+    "zh": "跑步"
+   },
+   "group": "cardio",
+   "equipment": "other",
+   "tier": {
+    "lose": 5,
+    "muscle": 1,
+    "fit": 5,
+    "strength": 1
+   }
+  },
+  {
+   "id": "stair_climber",
+   "name": {
+    "en": "Stair climber",
+    "ru": "Тренажёр-лестница",
+    "kk": "Баспалдақ тренажері",
+    "zh": "爬楼机"
+   },
+   "group": "cardio",
+   "equipment": "machine",
+   "tier": {
+    "lose": 4,
+    "muscle": 1,
+    "fit": 4,
+    "strength": 1
+   }
+  },
+  {
+   "id": "kettlebell_swing",
+   "name": {
+    "en": "Kettlebell swing",
+    "ru": "Махи гирей",
+    "kk": "Гір сермеу",
+    "zh": "壶铃摆荡"
+   },
+   "group": "full",
+   "equipment": "kettlebell",
+   "tier": {
+    "lose": 5,
+    "muscle": 3,
+    "fit": 5,
+    "strength": 3
+   }
+  },
+  {
+   "id": "thruster",
+   "name": {
+    "en": "Thrusters",
+    "ru": "Трастеры",
+    "kk": "Трастер",
+    "zh": "杠铃火箭推"
+   },
+   "group": "full",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 5,
+    "muscle": 3,
+    "fit": 4,
+    "strength": 3
+   }
+  },
+  {
+   "id": "farmer_walk",
+   "name": {
+    "en": "Farmer's walk",
+    "ru": "Прогулка фермера",
+    "kk": "Фермер жүрісі",
+    "zh": "农夫行走"
+   },
+   "group": "full",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 3,
+    "fit": 5,
+    "strength": 4
+   }
+  },
+  {
+   "id": "clean_and_press",
+   "name": {
+    "en": "Clean and press",
+    "ru": "Взятие на грудь и жим",
+    "kk": "Кеудеге алып жоғары жиму",
+    "zh": "高翻推举"
+   },
+   "group": "full",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 3,
+    "fit": 3,
+    "strength": 4
+   }
+  },
+  {
+   "id": "sled_push",
+   "name": {
+    "en": "Sled push",
+    "ru": "Толкание саней",
+    "kk": "Шананы итеру",
+    "zh": "推雪橇"
+   },
+   "group": "full",
+   "equipment": "other",
+   "tier": {
+    "lose": 5,
+    "muscle": 3,
+    "fit": 4,
+    "strength": 3
+   }
+  },
+  {
+   "id": "battle_ropes",
+   "name": {
+    "en": "Battle ropes",
+    "ru": "Канаты",
+    "kk": "Арқан толқыны",
+    "zh": "战绳"
+   },
+   "group": "full",
+   "equipment": "other",
+   "tier": {
+    "lose": 4,
+    "muscle": 1,
+    "fit": 4,
+    "strength": 1
+   }
+  }
+ ]
+}

@@ -229,6 +229,18 @@ class FlameEvent(models.Model):
         return f"{self.user} +{self.amount} {self.kind} {self.day}"
 
 
+class WeightLog(models.Model):
+    """Nizhat (week 13): weight history for the statistics. A row is added when the member
+    saves a new weight (registration or profile). One row per day: a second save the same day updates it."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="weights")
+    day = models.DateField()
+    weight_kg = models.DecimalField(max_digits=5, decimal_places=1)
+
+    class Meta:
+        ordering = ["day"]
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="uq_one_weight_per_day")]
+
+
 class LoginAttempt(models.Model):
     """Bakhyt (week 13): every login try, for the brute force limit (booking/security.py)."""
     username = models.CharField(max_length=150, db_index=True)       # email that was typed

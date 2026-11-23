@@ -544,3 +544,43 @@ class GymTests(TestCase):
         self.assertEqual([r["flames"] for r in men], [9, 5])
         self.assertEqual(gamification.my_place(self.m[0]), 2)
         self.assertEqual(gamification.leaderboard("f")[0]["name"], "Member 2.")
+
+    # ---------------- Nizhat: statistics (FR19)
+    def test_nizhat_FR19_month_calendar_and_numbers(self):
+        from . import stats
+        u, m = self.m[0], self.m[0].memberships.get()
+        today = timezone.localdate()
+        GymVisit.objects.create(user=u, membership=m, day=today)
+        b1 = book_class(u, self.soon.id)
+        b2 = book_class(self.m[0], self.yoga.id)
+        Booking.objects.filter(pk=b1.pk).update(status="attended")
+        Booking.objects.filter(pk=b2.pk).update(status="no-show")
+        ClassSession.objects.filter(pk=self.yoga.pk).update(start_time=timezone.now() - timedelta(minutes=5))
+        n = stats.month_numbers(u, today.year, today.month)
+        self.assertEqual((n["visits"], n["classes"], n["noshows"], n["rate"]), (1, 1, 1, 50))
+        cells = [c for w in stats.month_calendar(u, today.year, today.month) for c in w]
+        cell = next(c for c in cells if c["day"] == today)
+        self.assertTrue(cell["gym"] and cell["cls"] and cell["today"])
+        self.assertTrue(all(len(w) == 7 for w in stats.month_calendar(u, today.year, today.month)))
+
+    def test_nizhat_FR19_weeks_chart_and_weight_history(self):
+        from . import stats
+        u, m = self.m[0], self.m[0].memberships.get()
+        GymVisit.objects.create(user=u, membership=m, day=timezone.localdate())
+        bars = stats.weeks_chart(u)
+        self.assertEqual(len(bars), 12)
+        self.assertEqual(bars[-1]["value"], 1)
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.client.post("/profile/", {"full_name": "Member 1", "weight_kg": "80.5"})
+        self.client.post("/profile/", {"full_name": "Member 1", "weight_kg": "79"})       # same day: updated
+        self.assertEqual(list(u.weights.values_list("weight_kg", flat=True)), [79])
+
+    def test_nizhat_FR19_club_dashboard_numbers(self):
+        from . import stats
+        desk = self.new_user("desk@gym.kz", "reception")
+        for u in self.m[:3]:
+            check_in(desk, u.profile.code)
+        d = stats.club_dashboard()
+        self.assertEqual(d["visits"][-1]["value"], 3)
+        self.assertEqual(d["visits_total"], 3)
+        self.assertEqual(d["active_members"], 5)

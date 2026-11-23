@@ -12,7 +12,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from . import gamification
+from . import gamification, stats
 from .i18n import RU
 from .models import (Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Notification, Payment,
                      Trainer, WaitlistEntry)
@@ -101,6 +101,7 @@ def register_view(request):
                                    height_cm=to_int(p.get("height_cm")), weight_kg=to_float(p.get("weight_kg")),
                                    goal=p.get("goal", "") if p.get("goal") in dict(MemberProfile.GOAL) else "")
             login(request, user)
+            stats.log_weight(user, user.profile.weight_kg)        # Nizhat: first point of the weight chart
             messages.success(request, "Account created. You are logged in.")
             plan_id = to_int(p.get("plan"))
             if plan_id:
@@ -272,6 +273,7 @@ def profile_view(request):
         profile.height_cm, profile.weight_kg = to_int(p.get("height_cm")), to_float(p.get("weight_kg"))
         profile.goal = p.get("goal") if p.get("goal") in dict(MemberProfile.GOAL) else ""
         profile.save()
+        stats.log_weight(request.user, profile.weight_kg)            # Nizhat: weight history
         messages.success(request, "Profile saved.")
         return redirect("profile")
     membership = active_membership(request.user)

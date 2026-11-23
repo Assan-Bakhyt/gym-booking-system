@@ -606,3 +606,14 @@ class GymTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 200, url)
         self.assertContains(self.client.get("/home/"), "QUAT Burn")
         self.assertContains(self.client.get("/profile/"), 'class="calendar"')
+
+    def test_nizhat_FR19_dashboard_page(self):
+        User.objects.create_superuser("admin", "a@a.kz", "admin12345")
+        desk = self.new_user("desk@gym.kz", "reception")
+        check_in(desk, self.m[0].profile.code)
+        self.client.login(username="admin", password="admin12345")
+        r = self.client.get("/report/")
+        self.assertContains(r, "Gym visits per day")
+        self.assertContains(r, "Season winners")
+        self.client.get("/lang/ru/")
+        self.assertContains(self.client.get("/report/"), "Заполняемость")

@@ -21,3 +21,7 @@ One new table: `booking_weightlog` (user, day, weight_kg), because the profile k
 
 ## Tests
 `test_nizhat_FR19_month_calendar_and_numbers`, `..._weeks_chart_and_weight_history`, `..._club_dashboard_numbers`.
+
+## Dashboard page (/report/, manager)
+6 counters (active memberships + new this month, in the gym today + 14 days, revenue and refunds of the month, memberships ending in 7 days, class bookings, waiting for cash), 2 bar charts (visits per day, busiest hours), class table with fill rate and show rate, no-show report, season winners (top 5 women / top 5 men from Bakhyt's rating), revenue by plan.
+Test: `test_nizhat_FR19_dashboard_page`.

@@ -225,7 +225,19 @@ RU = {
     "Settings": "Настройки", "Previous month": "Прошлый месяц", "Next month": "Следующий месяц",
     "Change password": "Сменить пароль", "Level": "Уровень", "Start training today!": "Начни тренировки сегодня!",
     "Everything starts with the first visit.": "Всё начинается с первого визита.", "Goal not set": "Цель не указана",
-    "Open my pass": "Открыть пропуск", "All classes": "Все занятия", "You are not in this waiting list": "Тебя нет в этом листе ожидания",
+    "Open my pass": "Открыть пропуск", "All classes": "Все занятия",
+    # week 13 · Nizhat: dashboard
+    "Revenue this month": "Выручка за месяц", "End in 7 days": "Заканчиваются за 7 дней", "members to call": "кому позвонить",
+    "Gym visits per day": "Посещения зала по дням", "14 days": "14 дней", "Busiest hours": "Загруженные часы",
+    "scans of 30 days": "сканы за 30 дней", "30 days": "30 дней", "Sessions": "Занятий", "Booked": "Записано",
+    "Fill rate": "Заполняемость", "Came": "Пришли", "Show rate": "Явка",
+    "Fill rate = booked places / all places. Show rate = came / (came + no-show), marked by the pass scan.":
+        "Заполняемость = занятые места / все места. Явка = пришли / (пришли + не пришли), по скану пропуска.",
+    "All time. Attendance comes from the pass scan, trainers can change it on the Attendance page.":
+        "За всё время. Явка берётся из скана пропуска, тренер может изменить её на странице «Посещаемость».",
+    "Season winners": "Победители сезона", "flames": "огоньки",
+    "Top 5 women and top 5 men of this month get a free month.": "Топ-5 девушек и топ-5 мужчин месяца получают бесплатный месяц.",
+    "Nobody yet": "Пока никого", "No classes yet": "Занятий пока нет", "You are not in this waiting list": "Тебя нет в этом листе ожидания",
 }
 
 # texts with a changing part: {0}, {1} are the parts, each part is translated too
@@ -258,7 +270,8 @@ RULES = [(re.compile(p), t) for p, t in [
     (r"^(\d+) women and (\d+) men with the most flames of the month$", "{0} девушек и {1} мужчин с наибольшим числом огоньков за месяц"),
     (r"^Places 1-(\d+) get a free month at the end of the season\. Only the first name is shown\.$",
      "Места 1-{0} получают бесплатный месяц в конце сезона. Показывается только имя."),
-    (r"^(\d+) this month$", "{0} в этом месяце"), (r"^this week (\d+)/(\d+)$", "эта неделя {0}/{1}"),
+    (r"^(\d+) this month$", "{0} в этом месяце"), (r"^(\d+) new this month$", "новых за месяц: {0}"),
+    (r"^(\d+) in 14 days$", "{0} за 14 дней"), (r"^refunds (.+)$", "возвраты {0}"), (r"^this week (\d+)/(\d+)$", "эта неделя {0}/{1}"),
     (r"^(\d+) no-shows$", "неявок: {0}"), (r"^(\d+) flames$", "огоньков: {0}"), (r"^next level at (\d+)$", "следующий уровень с {0}"), (r"^weeks with (\d+) gym days$", "недель с {0} днями в зале"),
     (r"^\+2 flames at (\d+) days$", "+2 огонька за {0} дня"),
     (r"^Refund of (\d+) KZT for (.+) is sent to the same card or Kaspi\.$", "Возврат {0} ₸ за «{1}» отправлен на ту же карту или Kaspi."),

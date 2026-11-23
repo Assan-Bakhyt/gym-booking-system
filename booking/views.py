@@ -480,6 +480,9 @@ def report_view(request):
     revenue = (Payment.objects.filter(status="paid").values("membership__plan__name", "method")
                .annotate(n=Count("id"), total=Sum("amount")).order_by("-total"))
     return render(request, "booking/report.html", {
+        "dash": stats.club_dashboard(),                                     # Nizhat (week 13): dashboard
+        "winners": {"f": gamification.leaderboard("f", limit=gamification.PRIZE_PLACES),
+                    "m": gamification.leaderboard("m", limit=gamification.PRIZE_PLACES)},
         "rows": rows, "revenue": revenue,
         "visits_today": GymVisit.objects.filter(day=timezone.localdate()).count(),
         "active_members": Membership.objects.filter(status="active", end_date__gte=timezone.localdate()).count(),

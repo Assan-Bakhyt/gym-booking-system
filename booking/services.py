@@ -8,16 +8,20 @@ Business rules of the system (one place for all rules).
   activate_cash()     Ruslan  · front desk takes cash, pending membership becomes active
   delete_account()    Ruslan  · user deletes the account: closed, future bookings cancelled, history stays
   check_in()          Ruslan  · front desk scans the barcode: one counted visit per day
+  create_staff()      Ruslan  · admin creates a trainer / front desk / manager account with a temporary password
+  set_staff_active()  Ruslan  · block / unblock a staff account
+  reset_staff_password() Ruslan · new temporary password
   get_role()          Bakhyt  · member / trainer / reception / admin
   mark_attendance()   Bakhyt  · trainer marks attended / no-show only in own classes
 """
+import secrets
 from datetime import timedelta
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, Permission, User
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from .models import Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment
+from .models import Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
 
 
 class BookingError(Exception):
@@ -223,3 +227,72 @@ def delete_account(user):
     user.is_active = False
     user.save(update_fields=["is_active"])
     return n
+
+
+# ---------------------------------------------------------------- Ruslan: staff accounts (week 13)
+STAFF_ROLES = ("trainer", "reception", "admin")      # trainer / front desk (cashier) / manager
+
+
+def temp_password():
+    """10 characters, no similar looking letters (0/O, 1/l): easy to read from the screen."""
+    abc = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "".join(secrets.choice(abc) for _ in range(10))
+
+
+def managers_group():
+    """Group with every permission of our app: a manager can work in /admin/ without being a superuser."""
+    group, created = Group.objects.get_or_create(name="Managers")
+    if created:
+        group.permissions.set(Permission.objects.filter(content_type__app_label="booking"))
+    return group
+
+
+@transaction.atomic
+def create_staff(admin, full_name, email, role, phone="", specialization=""):
+    """User + profile (+ Trainer row for a trainer) in one transaction. Returns (user, temporary password)."""
+    email = (email or "").strip().lower()
+    full_name = (full_name or "").strip()
+    if role not in STAFF_ROLES:
+        raise BookingError("BAD_ROLE", "Choose a role")
+    if not full_name or "@" not in email:
+        raise BookingError("BAD_DATA", "Full name and email are required")
+    if User.objects.filter(username=email).exists():
+        raise BookingError("EMAIL_TAKEN", "This email is already registered")
+    password = temp_password()
+    first, _, last = full_name.partition(" ")
+    user = User.objects.create_user(username=email, email=email, password=password, first_name=first, last_name=last)
+    MemberProfile.objects.create(user=user, phone=phone[:20], role=role, must_change_password=True)
+    if role == "trainer":
+        Trainer.objects.create(full_name=full_name, phone=phone[:20], specialization=specialization[:50],
+                               hire_date=timezone.localdate(), user=user)
+    if role == "admin":
+        user.is_staff = True                    # opens /admin/ and the reports
+        user.save(update_fields=["is_staff"])
+        user.groups.add(managers_group())
+    return user, password
+
+
+def _staff(user_id):
+    try:
+        return User.objects.select_related("profile").get(pk=user_id, profile__role__in=STAFF_ROLES)
+    except User.DoesNotExist:
+        raise BookingError("STAFF_NOT_FOUND", "Staff account not found")
+
+
+def set_staff_active(admin, user_id, active):
+    user = _staff(user_id)
+    if user == admin:
+        raise BookingError("SELF", "You cannot block your own account")
+    user.is_active = bool(active)
+    user.save(update_fields=["is_active"])
+    return user
+
+
+def reset_staff_password(admin, user_id):
+    user = _staff(user_id)
+    password = temp_password()
+    user.set_password(password)
+    user.save(update_fields=["password"])
+    user.profile.must_change_password = True
+    user.profile.save(update_fields=["must_change_password"])
+    return user, password

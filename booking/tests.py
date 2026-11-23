@@ -318,3 +318,58 @@ class GymTests(TestCase):
         ids = list(LoginAttempt.objects.filter(username="m1@gym.kz").values_list("id", flat=True))
         self.client.post("/admin/booking/loginattempt/", {"action": "unlock", "_selected_action": ids})
         self.assertEqual(lock_seconds("m1@gym.kz"), 0)
+
+    # ---------------- Ruslan: staff accounts (FR23)
+    def admin_login(self):
+        User.objects.create_superuser("admin", "a@a.kz", "admin12345")
+        self.client.login(username="admin", password="admin12345")
+
+    def test_ruslan_FR23_admin_creates_trainer_and_cashier(self):
+        self.admin_login()
+        r = self.client.post("/staff/", {"full_name": "Arman Trainer", "email": "Arman@gym.kz", "role": "trainer",
+                                         "phone": "+7 700 1", "specialization": "Boxing"})
+        self.assertContains(r, "Account created")
+        arman = User.objects.get(username="arman@gym.kz")
+        self.assertEqual(arman.profile.role, "trainer")
+        self.assertTrue(arman.profile.must_change_password)
+        self.assertEqual(Trainer.objects.get(user=arman).specialization, "Boxing")      # trainer row linked
+        r = self.client.post("/staff/", {"full_name": "Dana Cash", "email": "dana@gym.kz", "role": "reception"})
+        dana = User.objects.get(username="dana@gym.kz")
+        self.assertEqual(dana.profile.role, "reception")
+        self.assertFalse(Trainer.objects.filter(user=dana).exists())
+        r = self.client.post("/staff/", {"full_name": "Copy", "email": "dana@gym.kz", "role": "reception"})
+        self.assertContains(r, "This email is already registered")
+
+    def test_ruslan_FR23_temporary_password_must_be_changed(self):
+        from .services import create_staff
+        admin = User.objects.create_superuser("admin", "a@a.kz", "admin12345")
+        u, password = create_staff(admin, "Dana Cash", "dana@gym.kz", "reception")
+        self.assertNotIn(password, u.password)                               # stored only as a hash
+        r = self.client.post("/login/", {"email": "dana@gym.kz", "password": password})
+        self.assertRedirects(r, "/password/")
+        self.assertRedirects(self.client.get("/desk/"), "/password/")        # nothing else opens
+        r = self.client.post("/password/", {"current": password, "new": "mypass123", "again": "mypass123"})
+        self.assertRedirects(r, "/desk/")
+        self.assertEqual(self.client.get("/desk/").status_code, 200)
+
+    def test_ruslan_FR23_block_and_only_admin_opens_staff(self):
+        from .services import create_staff
+        admin = User.objects.create_superuser("admin", "a@a.kz", "admin12345")
+        u, password = create_staff(admin, "Dana Cash", "dana@gym.kz", "reception")
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.assertEqual(self.client.get("/staff/").status_code, 403)
+        self.client.login(username="admin", password="admin12345")
+        self.client.post(f"/staff/{u.id}/", {"action": "block"})
+        self.assertFalse(User.objects.get(pk=u.id).is_active)
+        self.assertFalse(self.client.login(username="dana@gym.kz", password=password))
+        r = self.client.post(f"/staff/{u.id}/", {"action": "reset"})
+        self.assertContains(r, "New temporary password")
+
+    def test_ruslan_FR23_manager_opens_admin_panel(self):
+        from .services import create_staff
+        admin = User.objects.create_superuser("admin", "a@a.kz", "admin12345")
+        u, password = create_staff(admin, "Aigerim Manager", "boss@gym.kz", "admin")
+        self.client.post("/login/", {"email": "boss@gym.kz", "password": password})
+        self.client.post("/password/", {"current": password, "new": "manager123", "again": "manager123"})
+        self.assertEqual(self.client.get("/report/").status_code, 200)
+        self.assertEqual(self.client.get("/admin/booking/classsession/").status_code, 200)

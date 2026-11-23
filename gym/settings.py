@@ -48,6 +48,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "booking.middleware.ForcePasswordChangeMiddleware",   # Ruslan: temporary staff password
     "booking.i18n.TranslateMiddleware",          # EN / RU
 ]
 

@@ -1,6 +1,14 @@
 """Admin panel (/admin): CRUD for every table, search, filters · Bakhyt (roles) + Ruslan (data)"""
 from django import forms
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import User
+
+# Ruslan (week 13): admin panel with our name and a link back to the site
+admin.site.site_header = "QUAT gym · administration"
+admin.site.site_title = "QUAT gym admin"
+admin.site.index_title = "Tables of the Gym Booking System"
+admin.site.site_url = "/staff/"
 
 from .models import LoginAttempt, Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
 
@@ -105,3 +113,25 @@ class LoginAttemptAdmin(admin.ModelAdmin):
         for name in names:
             LoginAttempt.objects.create(username=name, success=True, note=f"unlocked by {request.user.username}")
         self.message_user(request, f"Unlocked: {', '.join(sorted(names))}")
+
+
+# ---------------------------------------------------------------- Ruslan (week 13): users with role in one screen
+class ProfileInline(admin.StackedInline):
+    model = MemberProfile
+    can_delete = False
+    fields = ("role", "phone", "must_change_password", "gender", "height_cm", "weight_kg", "goal")
+
+
+admin.site.unregister(User)
+
+
+@admin.register(User)
+class GymUserAdmin(UserAdmin):
+    inlines = [ProfileInline]
+    list_display = ("username", "first_name", "last_name", "role", "is_active", "last_login")
+    list_filter = ("profile__role", "is_active", "is_staff")
+    search_fields = ("username", "first_name", "last_name", "profile__phone")
+
+    @admin.display(description="role", ordering="profile__role")
+    def role(self, obj):
+        return getattr(getattr(obj, "profile", None), "role", "-")

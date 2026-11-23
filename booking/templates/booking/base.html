@@ -26,6 +26,7 @@
 <a href="{% url 'report' %}" class="{% if n == 'report' %}on{% endif %}">Reports</a>
 <a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}">Front desk</a>
 <a href="{% url 'trainer' %}" class="{% if n == 'trainer' %}on{% endif %}">Attendance</a>
+<a href="{% url 'staff' %}" class="{% if n == 'staff' %}on{% endif %}">Staff</a>
 <a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a>
 <a href="/admin/">Admin panel</a>
 {% else %}
@@ -57,7 +58,7 @@
 {% elif role == "reception" %}
 <a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}">Front desk</a><a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a><a href="{% url 'profile' %}" class="{% if n == 'profile' %}on{% endif %}">Profile</a>
 {% elif role == "admin" %}
-<a href="{% url 'report' %}" class="{% if n == 'report' %}on{% endif %}">Reports</a><a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}">Desk</a><a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a>
+<a href="{% url 'report' %}" class="{% if n == 'report' %}on{% endif %}">Reports</a><a href="{% url 'staff' %}" class="{% if n == 'staff' %}on{% endif %}">Staff</a><a href="{% url 'desk' %}" class="{% if n == 'desk' %}on{% endif %}">Desk</a><a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Schedule</a>
 {% else %}
 <a href="{% url 'schedule' %}" class="{% if n == 'schedule' %}on{% endif %}">Classes</a><a href="{% url 'plans' %}" class="{% if n == 'plans' %}on{% endif %}">Membership</a><a href="{% url 'login' %}" class="{% if n == 'login' %}on{% endif %}">Log in</a><a href="{% url 'register' %}" class="{% if n == 'register' %}on{% endif %}">Join</a>
 {% endif %}

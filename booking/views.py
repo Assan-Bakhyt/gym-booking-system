@@ -4,8 +4,9 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.db.models import Count, Q, Sum
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -14,8 +15,9 @@ from django.utils import timezone
 from .i18n import RU
 from .models import Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Payment, Trainer
 from .security import MAX_FAILS, WARN_FROM, attempts_left, client_ip, lock_seconds
-from .services import (BookingError, activate_cash, active_membership, book_class, buy_membership, cancel_booking,
-                       check_in, delete_account, find_member, get_role, mark_attendance, register_member)
+from .services import (STAFF_ROLES, BookingError, activate_cash, active_membership, book_class, buy_membership,
+                       cancel_booking, check_in, create_staff, delete_account, find_member, get_role, mark_attendance,
+                       register_member, reset_staff_password, set_staff_active)
 
 HOME = {"member": "pass", "trainer": "trainer", "reception": "desk", "admin": "report"}
 
@@ -111,6 +113,8 @@ def login_view(request):
             user = authenticate(request, username=email, password=request.POST.get("password"))
             if user:
                 login(request, user)
+                if getattr(getattr(user, "profile", None), "must_change_password", False):
+                    return redirect("password_change")          # Ruslan: staff with a temporary password
                 return redirect(request.GET.get("next") or HOME.get(get_role(user), "schedule"))
             messages.error(request, "Wrong email or password")
             left = attempts_left(email)
@@ -352,3 +356,76 @@ def set_lang(request, code):
     request.session["lang"] = "ru" if code == "ru" else "en"
     back = request.META.get("HTTP_REFERER") or ""
     return redirect(back if back.startswith(("http://" + request.get_host(), "https://" + request.get_host())) else "schedule")
+
+
+# ---------------------------------------------------------------- Ruslan: staff accounts (admin only)
+STAFF_LABEL = {"trainer": "Trainer", "reception": "Front desk / cashier", "admin": "Manager"}
+
+
+@role_required()                     # no roles listed = only the admin
+def staff_view(request):
+    created = None
+    if request.method == "POST":
+        p = request.POST
+        try:
+            user, password = create_staff(request.user, p.get("full_name"), p.get("email"), p.get("role"),
+                                          p.get("phone", ""), p.get("specialization", ""))
+            created = {"user": user, "password": password, "role": STAFF_LABEL[user.profile.role]}
+            messages.success(request, "Staff account created.")
+        except BookingError as e:
+            messages.error(request, e.message)
+    role = request.GET.get("role", "")
+    staff = (User.objects.filter(profile__role__in=STAFF_ROLES).select_related("profile", "trainer")
+             .order_by("-is_active", "profile__role", "first_name"))
+    if role in STAFF_ROLES:
+        staff = staff.filter(profile__role=role)
+    counts = {r: User.objects.filter(profile__role=r, is_active=True).count() for r in STAFF_ROLES}
+    for u in staff:
+        u.role_label = STAFF_LABEL[u.profile.role]
+    return render(request, "booking/staff.html", {
+        "staff": staff, "created": created, "role": role, "counts": counts, "labels": STAFF_LABEL,
+        "form": request.POST if request.method == "POST" and not created else {}})
+
+
+@role_required()
+def staff_action(request, user_id):
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action in ("block", "unblock"):
+                u = set_staff_active(request.user, user_id, action == "unblock")
+                messages.success(request, f"{u.get_full_name()}: {'active' if u.is_active else 'blocked'}")
+            elif action == "reset":
+                u, password = reset_staff_password(request.user, user_id)
+                return render(request, "booking/staff.html", {
+                    "staff": [], "created": {"user": u, "password": password, "role": STAFF_LABEL[u.profile.role],
+                                             "reset": True}, "labels": STAFF_LABEL, "counts": {}, "form": {}})
+        except BookingError as e:
+            messages.error(request, e.message)
+    return redirect("staff")
+
+
+@login_required
+def password_change_view(request):
+    """Ruslan: a staff member with a temporary password sets an own password (also open for everyone)."""
+    if request.method == "POST":
+        p = request.POST
+        if not request.user.check_password(p.get("current", "")):
+            messages.error(request, "Current password is wrong")
+        elif len(p.get("new", "")) < 8:
+            messages.error(request, "Password must have at least 8 characters")
+        elif p.get("new") != p.get("again"):
+            messages.error(request, "The two new passwords are different")
+        elif p.get("new") == p.get("current"):
+            messages.error(request, "The new password must be different from the temporary one")
+        else:
+            request.user.set_password(p["new"])
+            request.user.save()
+            update_session_auth_hash(request, request.user)          # stay logged in
+            profile = getattr(request.user, "profile", None)
+            if profile and profile.must_change_password:
+                profile.must_change_password = False
+                profile.save(update_fields=["must_change_password"])
+            messages.success(request, "Password changed.")
+            return redirect(HOME.get(get_role(request.user), "schedule"))
+    return render(request, "booking/password_change.html")

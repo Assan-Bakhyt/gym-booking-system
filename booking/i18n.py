@@ -139,6 +139,31 @@ RU = {
     "This booking was cancelled": "Эта запись была отменена",
     # week 13 · Bakhyt: login limit
     "Wait": "Подожди",
+    # week 13 · Ruslan: staff accounts
+    "Staff": "Персонал", "Accounts of trainers, front desk (cashiers) and managers. Members register themselves.":
+        "Аккаунты тренеров, ресепшена (кассиров) и менеджеров. Клиенты регистрируются сами.",
+    "New temporary password": "Новый временный пароль", "Account created": "Аккаунт создан", "shown only once": "показывается один раз",
+    "Give this password to the employee. At the first login the system asks to set an own password.":
+        "Передай этот пароль сотруднику. При первом входе система попросит задать свой пароль.",
+    "Done": "Готово", "Front desk / cashier": "Ресепшн / кассир", "Managers": "Менеджеры",
+    "Manager": "Менеджер", "Show all": "Показать всех", "Team": "Команда", "Name": "Имя", "Role": "Роль",
+    "Last login": "Последний вход", "Status": "Статус", "never": "никогда", "blocked": "заблокирован",
+    "temporary password": "временный пароль", "New password": "Новый пароль", "Block": "Заблокировать",
+    "Unblock": "Разблокировать", "No staff yet": "Сотрудников пока нет", "Add staff": "Добавить сотрудника",
+    "Email (login)": "Email (логин)", "Specialization (trainer)": "Специализация (для тренера)",
+    "A temporary password is created. It is not saved anywhere in plain text.":
+        "Создаётся временный пароль. Он нигде не хранится в открытом виде.",
+    "Staff account created.": "Аккаунт сотрудника создан.", "Choose a role": "Выбери роль",
+    "Full name and email are required": "Нужны имя и email", "Staff account not found": "Сотрудник не найден",
+    "You cannot block your own account": "Нельзя заблокировать свой аккаунт",
+    "Security": "Безопасность",
+    "You logged in with a temporary password from the administrator. Set your own password to continue.":
+        "Ты вошёл с временным паролем от администратора. Задай свой пароль, чтобы продолжить.",
+    "Current password": "Текущий пароль", "New password · 8 characters or more": "Новый пароль · от 8 символов",
+    "New password again": "Новый пароль ещё раз", "Save password": "Сохранить пароль",
+    "Current password is wrong": "Текущий пароль неверный", "The two new passwords are different": "Новые пароли не совпадают",
+    "The new password must be different from the temporary one": "Новый пароль должен отличаться от временного",
+    "Password changed.": "Пароль изменён.",
 }
 
 # texts with a changing part: {0}, {1} are the parts, each part is translated too
@@ -163,6 +188,7 @@ RULES = [(re.compile(p), t) for p, t in [
     (r"^Cash accepted\. (.+) is active until (.+)\.$", "Наличные приняты. Абонемент «{0}» активен до {1}."),
     (r"^Account of (.+) is closed\.$", "Аккаунт {0} закрыт."),
     (r"^Too many wrong passwords\. Try again in (\S+)$", "Слишком много неверных паролей. Попробуй снова через {0}"),
+    (r"^(.+): (active|blocked)$", "{0}: {1}"),
     (r"^Attempts left before a 5 minute pause: (\d+)$", "Осталось попыток до паузы 5 минут: {0}"),
 ]]
 

@@ -26,6 +26,8 @@ class MemberProfile(models.Model):
     height_cm = models.PositiveIntegerField(null=True, blank=True)
     weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
     goal = models.CharField(max_length=20, choices=GOAL, blank=True)
+    # Week 13 · Ruslan: staff account created by the admin gets a temporary password and must change it
+    must_change_password = models.BooleanField(default=False)
 
     @property
     def code(self):
